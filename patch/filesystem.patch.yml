@@ -1,0 +1,29 @@
+# Sandboxed filesystem backend
+- insert:
+    - id: fs-sandbox
+      name: '@deepseek-ai/dsh-fs-sandbox'
+
+# теперь другой плагин
+- id: filesystem
+  disabled: true
+
+# Read-before-write and stale-version protection
+- insert:
+    - id: fs-observation-policy
+      name: '@deepseek-ai/dsh-fs-observation-policy'
+
+# Filesystem tools
+- id: tool-fs
+  disabled: false
+  config:
+    read: true
+    readImage: false
+    write: true
+    edit: true
+
+# Filesystem search
+- insert:
+    - id: tool-fs-search
+      name: '@deepseek-ai/dsh-tool-fs-search'
+      config:
+        sampleOverCapGlobResults: false

@@ -1,0 +1,22 @@
+- id: sandbox-policy
+  config:
+    mode: workspace-write
+    workspaceRoot: !!js process.cwd()
+
+- id: agent-loop
+  config:
+    agents: []
+
+- insert:
+    - id: llm-pi-ai
+      name: '@deepseek-ai/dsh-llm-pi-ai'
+      config:
+        providers:
+          polza:
+            displayName: Polza AI
+            apiKeyEnv: POLZA_API_KEY
+            api: openai-completions
+            baseURL: https://polza.ai/api/v1
+            models:
+              - id: openai/gpt-6-luna
+                name: 'OpenAI: GPT-6 Luna'
