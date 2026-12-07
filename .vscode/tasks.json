@@ -1,29 +1,53 @@
 {
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "start",
-      "type": "shell",
-      "command": "npm run start",
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
-      },
-      "group": "build"
-    },
-    {
-      "label": "check",
-      "type": "shell",
-      "command": "npm run check",
-      "problemMatcher": "$tsc",
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
-      },
-      "group": "test"
-    }
-  ]
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "start",
+            "type": "shell",
+            "command": "npm run start",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            },
+            "group": "build"
+        },
+        {
+            "label": "check",
+            "type": "shell",
+            "command": "npm run check",
+            "problemMatcher": "$tsc",
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            },
+            "group": "test"
+        },
+        {
+            "label": "build:api",
+            "type": "shell",
+            "command": "npm run build:api",
+            "problemMatcher": "$tsc",
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            },
+            "group": "build"
+        },
+        {
+            "label": "pack:api",
+            "type": "shell",
+            "command": "npm run pack:api",
+            "problemMatcher": "$tsc",
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            },
+            "group": "build"
+        }
+    ]
 }
