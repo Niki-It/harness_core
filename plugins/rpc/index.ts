@@ -9,7 +9,7 @@ import {
     ErrorCodes,
     ResponseError
 } from "vscode-jsonrpc/node.js";
-import type { CancellationToken } from "vscode-jsonrpc/node.js";
+import type { CancellationToken, MessageConnection } from "vscode-jsonrpc/node.js";
 import { getEndpoint } from "../../ipc-endpoint.ts";
 
 export const name = "rpc";
@@ -25,6 +25,8 @@ export interface RpcService
         method: string,
         handler: RpcHandler<TRequest, TResponse>
     ): () => void;
+
+    emit<T>(event: string, data: T): Promise<void>;
 }
 
 declare module "@deepseek-ai/cordis"
@@ -91,6 +93,7 @@ export async function apply(ctx: Context): Promise<void>
     const endpoint = getEndpoint();
     const handlers = new Map<string, Registration>();
     const clients = new Set<Socket>();
+    const connections = new Set<MessageConnection>();
 
     const rpc: RpcService =
     {
@@ -125,6 +128,21 @@ export async function apply(ctx: Context): Promise<void>
                 handlers.delete(method);
                 entry.lifetime.abort();
             };
+        },
+
+        async emit<T>(event: string, data: T): Promise<void>
+        {
+            if (!event || event.startsWith("rpc/") || event.startsWith("$/"))
+            {
+                throw new Error(`Reserved or invalid RPC event: ${event}`);
+            }
+
+            await Promise.allSettled(
+                [...connections].map(async connection =>
+                {
+                    await connection.sendNotification(event, data);
+                })
+            );
         }
     };
 
@@ -149,6 +167,7 @@ export async function apply(ctx: Context): Promise<void>
             clearTimeout(authTimer);
             lifetime.abort();
             clients.delete(socket);
+            connections.delete(connection);
             connection.dispose();
             socket.destroy();
         }
@@ -172,6 +191,7 @@ export async function apply(ctx: Context): Promise<void>
                 }
 
                 authenticated = true;
+                connections.add(connection);
                 clearTimeout(authTimer);
 
                 return { authenticated: true };
@@ -238,6 +258,7 @@ export async function apply(ctx: Context): Promise<void>
         }
 
         handlers.clear();
+        connections.clear();
 
         for (const socket of clients)
         {

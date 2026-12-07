@@ -4,7 +4,13 @@ import type {} from "../rpc/index.ts";
 import { createUserMessage } from "@deepseek-ai/dsh-llm";
 import { SessionId } from "@deepseek-ai/dsh-session";
 import { randomUUID } from "node:crypto";
-import type { AgentsAPI, CreateAgentRequest, CreateAgentResponse } from "./api.ts";
+import type {
+    AgentsAPI,
+    AgentEvents,
+    AgentStatusEvent,
+    CreateAgentRequest,
+    CreateAgentResponse
+} from "./api.ts";
 
 export const name = "agent-commands";
 export const inject = ["agents", "rpc"];
@@ -27,8 +33,9 @@ async function agent_create(
 
     signal.throwIfAborted();
 
+    const agentId = randomUUID();
     const handle = await ctx.agents.create({
-        sessionId: SessionId(randomUUID()),
+        sessionId: SessionId(agentId),
         meta: { cwd: process.cwd() },
         agentOptions: {
             provider: process.env.CORE_PROVIDER || "polza",
@@ -79,6 +86,16 @@ async function agent_create(
             }
         });
 
+        await ctx.rpc.emit<AgentStatusEvent>(
+            "agent_status" satisfies keyof AgentEvents,
+            {
+                agentId,
+                status: "running"
+            }
+        );
+
+        signal.throwIfAborted();
+
         agent.followup(createUserMessage({
             content: [{ type: "text", text: request.prompt }],
             source: { kind: "user" }
@@ -96,6 +113,14 @@ async function agent_create(
         {
             throw new Error("Turn returned no text");
         }
+
+        await ctx.rpc.emit<AgentStatusEvent>(
+            "agent_status" satisfies keyof AgentEvents,
+            {
+                agentId,
+                status: "completed"
+            }
+        );
 
         return { response };
     }
