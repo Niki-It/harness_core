@@ -5,7 +5,9 @@
     "type": "module",
     "scripts": {
         "start": "node --env-file=.env main.ts",
-        "check": "tsc --noEmit"
+        "check": "tsc --noEmit",
+        "build:api": "node -e \"require('node:fs').rmSync('api-package/dist', { recursive: true, force: true })\" && tsc -p tsconfig.api.json",
+        "pack:api": "npm run build:api && npm pack ./api-package --pack-destination ./api-package"
     },
     "dependencies": {
         "@deepseek-ai/cordis": "4.1.0",

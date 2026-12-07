@@ -1,0 +1,14 @@
+{
+    "name": "@harness/contracts",
+    "version": "0.1.0",
+    "type": "module",
+    "description": "Public TypeScript contracts for Harness plugins",
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        "./*": {
+            "types": "./dist/*/api.d.ts"
+        }
+    }
+}

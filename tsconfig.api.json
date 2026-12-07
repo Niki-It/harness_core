@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "target": "ES2023",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "strict": true,
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "noEmitOnError": true,
+        "rootDir": "./plugins",
+        "outDir": "./api-package/dist",
+        "types": []
+    },
+    "include": [
+        "plugins/*/api.ts"
+    ]
+}

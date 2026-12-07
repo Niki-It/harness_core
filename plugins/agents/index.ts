@@ -4,19 +4,10 @@ import type {} from "../rpc/index.ts";
 import { createUserMessage } from "@deepseek-ai/dsh-llm";
 import { SessionId } from "@deepseek-ai/dsh-session";
 import { randomUUID } from "node:crypto";
+import type { AgentsAPI, CreateAgentRequest, CreateAgentResponse } from "./api.ts";
 
 export const name = "agent-commands";
 export const inject = ["agents", "rpc"];
-
-interface CreateAgentRequest
-{
-    prompt: string;
-}
-
-interface CreateAgentResponse
-{
-    response: string;
-}
 
 async function agent_create(
     ctx: Context,
@@ -119,7 +110,7 @@ async function agent_create(
 export function apply(ctx: Context): void
 {
     ctx.effect(() => ctx.rpc.register<CreateAgentRequest, CreateAgentResponse>(
-        "agent_create",
+        "agent_create" satisfies keyof AgentsAPI,
         (request, signal) => agent_create(ctx, request, signal)
     ));
 }
