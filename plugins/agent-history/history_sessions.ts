@@ -18,7 +18,8 @@ function info(header: SessionHeader, snapshot: ProjectionSnapshot): SessionInfo
         title: snapshot.values.title || metadata?.fallbackTitle || "New chat",
         cwd: header.cwd ?? "",
         createdAt: header.createdAt,
-        updatedAt: metadata?.updatedAt ?? header.createdAt
+        updatedAt: metadata?.updatedAt ?? header.createdAt,
+        ...(metadata?.model ? { model: metadata.model } : {})
     };
 }
 

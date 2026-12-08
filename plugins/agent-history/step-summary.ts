@@ -1,6 +1,6 @@
 import type { AssistantStreamRecord } from "@deepseek-ai/dsh-llm";
 import type { SessionEvent } from "@deepseek-ai/dsh-session";
-import type { StepInfo, StepStatus } from "./api.ts";
+import type { StepInfo, StepStatus, ToolInfo, ToolStatus } from "./api.ts";
 import { readMessage } from "./messages.ts";
 
 export interface StepFold
@@ -61,6 +61,7 @@ export function advanceStep(state: StepFold, event: SessionEvent): StepFold
                 description: "Model response",
                 status: "running",
                 toolCount: 0,
+                tools: [],
                 startedAt: event.time
             }
         };
@@ -87,15 +88,33 @@ export function advanceStep(state: StepFold, event: SessionEvent): StepFold
         case "tool/call":
         {
             if (step.stepId !== stepId(event.data.turn, event.data.step)) return state;
+            if (step.tools.some(tool => tool.callId === event.data.callId)) return state;
+            const tool: ToolInfo = {
+                callId: event.data.callId,
+                name: event.data.name,
+                status: "running"
+            };
+            const tools = [...step.tools, tool];
             const description = state.hasAssistantText || step.description.endsWith("…") ? step.description :
                 preview(step.toolCount ? `${step.description}, ${event.data.name}` : event.data.name);
-            return { ...state, step: { ...step, description, toolCount: step.toolCount + 1 } };
+            return { ...state, step: { ...step, description, tools, toolCount: tools.length } };
         }
         case "tool/result":
+        {
             if (step.stepId !== stepId(event.data.turn, event.data.step) || event.surfaceOp !== "append") return state;
             // Native recovery records do not establish that the tool actually failed.
-            if (isRecoveryResult(event) && state.outcome !== "failed") return { ...state, outcome: "cancelled" };
-            return state;
+            if (isRecoveryResult(event))
+            {
+                return state.outcome === "failed" || state.outcome === "cancelled"
+                    ? state
+                    : { ...state, outcome: "cancelled" };
+            }
+            const status = toolResultStatus(event);
+            const tool = step.tools.find(tool => tool.callId === event.data.message.toolCallId);
+            if (!tool || tool.status !== "running" || status === "running") return state;
+            const tools = step.tools.map(item => item === tool ? { ...item, status } : item);
+            return { ...state, step: { ...step, tools } };
+        }
         case "step/end":
             if (step.stepId !== stepId(event.data.turn, event.data.step)) return state;
             return close(state, state.outcome ?? "cancelled", event.time);
@@ -118,6 +137,11 @@ export function isRecoveryResult(event: SessionEvent<"tool/result">): boolean
 {
     const code = event.data.error?.code;
     return code === "TOOL_OUTCOME_UNKNOWN" || code === "TOOL_NOT_STARTED";
+}
+
+export function toolResultStatus(event: SessionEvent<"tool/result">): ToolStatus
+{
+    return isRecoveryResult(event) ? "running" : event.data.message.isError ? "failed" : "completed";
 }
 
 export function historicalStep(step: StepInfo, running: boolean): StepInfo

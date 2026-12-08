@@ -5,6 +5,7 @@ export interface SessionInfo
     cwd: string;
     createdAt: number;
     updatedAt: number;
+    model?: { provider: string; model: string };
 }
 
 export interface HistoryMessage
@@ -17,6 +18,15 @@ export interface HistoryMessage
 
 export type StepStatus = "running" | "completed" | "cancelled" | "failed";
 
+export type ToolStatus = "running" | "completed" | "failed";
+
+export interface ToolInfo
+{
+    callId: string;
+    name: string;
+    status: ToolStatus;
+}
+
 export interface StepInfo
 {
     sessionId: string;
@@ -25,19 +35,17 @@ export interface StepInfo
     description: string;
     status: StepStatus;
     toolCount: number;
+    tools: ToolInfo[];
     startedAt: number;
     finishedAt?: number;
 }
 
 export type StepMessage = HistoryMessage;
 
-export interface ToolExecution
+export interface ToolExecution extends ToolInfo
 {
-    callId: string;
-    name: string;
     arguments: string;
     result?: unknown;
-    status: "running" | "completed" | "failed";
     startedAt: number;
     finishedAt?: number;
 }

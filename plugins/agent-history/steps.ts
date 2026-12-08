@@ -1,7 +1,7 @@
 import type { StepDetails, StepInfo, ToolExecution } from "./api.ts";
 import { readMessage } from "./messages.ts";
 import type { HistorySnapshot } from "./session.ts";
-import { advanceStep, historicalStep, initialStep, isRecoveryResult, stepId } from "./step-summary.ts";
+import { advanceStep, historicalStep, initialStep, stepId, toolResultStatus } from "./step-summary.ts";
 
 export function readStepInfos(snapshot: HistorySnapshot, signal?: AbortSignal): StepInfo[]
 {
@@ -29,6 +29,7 @@ export function readStepDetails(snapshot: HistorySnapshot, id: string, signal?: 
     for (const event of snapshot.events)
     {
         signal?.throwIfAborted();
+        const previous = state.step;
         state = advanceStep(state, event);
         if (state.step?.stepId === id) summary = state.step;
 
@@ -45,7 +46,8 @@ export function readStepDetails(snapshot: HistorySnapshot, id: string, signal?: 
                 break;
             }
             case "tool/call":
-                if (stepId(event.data.turn, event.data.step) !== id) break;
+                if (stepId(event.data.turn, event.data.step) !== id || previous?.stepId !== id || previous.status !== "running") break;
+                if (tools.has(event.data.callId)) break;
                 tools.set(event.data.callId, {
                     callId: event.data.callId,
                     name: event.data.name,
@@ -56,12 +58,14 @@ export function readStepDetails(snapshot: HistorySnapshot, id: string, signal?: 
                 break;
             case "tool/result":
             {
-                if (stepId(event.data.turn, event.data.step) !== id || event.surfaceOp !== "append") break;
+                if (stepId(event.data.turn, event.data.step) !== id || event.surfaceOp !== "append" ||
+                    previous?.stepId !== id || previous.status !== "running") break;
                 const tool = tools.get(event.data.message.toolCallId);
-                if (!tool || tool.result !== undefined) break;
+                if (!tool || tool.status !== "running") break;
+                const status = toolResultStatus(event);
                 tool.result = event.data;
-                if (isRecoveryResult(event)) break;
-                tool.status = event.data.message.isError ? "failed" : "completed";
+                if (status === "running") break;
+                tool.status = status;
                 tool.finishedAt = event.time;
                 break;
             }
@@ -69,5 +73,10 @@ export function readStepDetails(snapshot: HistorySnapshot, id: string, signal?: 
     }
 
     if (!summary) return;
-    return { ...historicalStep(summary, snapshot.running), messages, tools: [...tools.values()] };
+    // The fold owns names, ordering and statuses; this pass only adds tool details.
+    return {
+        ...historicalStep(summary, snapshot.running),
+        messages,
+        tools: summary.tools.map(tool => ({ ...tools.get(tool.callId)!, ...tool }))
+    };
 }
