@@ -36,6 +36,22 @@
                 "clear": true
             },
             "group": "build"
+        },
+        {
+            "label": "test",
+            "type": "process",
+            "command": "node",
+            "args": [
+                "--test",
+                "tests/*.test.mjs"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            },
+            "group": "test"
         }
     ]
 }

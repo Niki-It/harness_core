@@ -7,3 +7,6 @@
 
     - id: agent-history
       name: '../plugins/agent-history/index.ts'
+
+    - id: agent-control
+      name: '../plugins/agent-control/index.ts'
