@@ -11,6 +11,7 @@ import {
     validateString,
     validateSessionId
 } from "../../utils/validation.ts";
+import { readMessage } from "../../utils/session-message.ts";
 
 import type {
     AgentEvents,
@@ -372,18 +373,12 @@ export function apply(ctx: Context): void
 
         if (!agent || agent.session !== session) return;
 
-        if (event.type !== "user/message" && event.type !== "assistant/message") return;
-        if (event.surfaceOp !== "append") return;
-        if (event.type === "user/message" && event.data.source.kind !== "user") return;
-        if (event.type === "assistant/message" && event.data.interrupted) return;
+        if (event.seq < session.firstLiveSeq) return;
 
-        const role = event.type === "user/message" ? "user" : "assistant";
-        const blocks = event.type === "user/message" ? event.data.content : event.data.message.content;
-        const content = blocks.flatMap(block => block.type === "text" ? [block.text] : []).join("");
+        const entry = readMessage(event);
+        if (!entry) return;
 
-        if (!content.trim()) return;
-
-        publish(agent, () => message({ agentId: agent.id, role, content }));
+        publish(agent, () => message({ agentId: agent.id, sessionId: session.id, ...entry }));
     });
 
     ctx.on("agent/disposed", ({ agent }) =>

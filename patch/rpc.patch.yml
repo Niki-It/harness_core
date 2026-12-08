@@ -4,3 +4,6 @@
 
     - id: agent-lifecycle
       name: '../plugins/agents-lifecycle/index.ts'
+
+    - id: agent-history
+      name: '../plugins/agent-history/index.ts'

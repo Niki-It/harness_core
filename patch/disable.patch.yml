@@ -26,5 +26,3 @@
   disabled: true
 - id: image-offload
   disabled: true
-- id: session-title
-  disabled: true

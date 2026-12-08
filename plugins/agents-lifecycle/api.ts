@@ -58,6 +58,9 @@ export type AgentStatusEvent =
 export interface AgentMessageEvent
 {
     agentId: string;
+    sessionId: string;
+    messageId: string;
+    timestamp: number;
     role: "user" | "assistant";
     content: string;
 }
