@@ -2,5 +2,5 @@
     - id: rpc
       name: '../plugins/rpc/index.ts'
 
-    - id: agent-commands
-      name: '../plugins/agents/index.ts'
+    - id: agent-lifecycle
+      name: '../plugins/agents-lifecycle/index.ts'
