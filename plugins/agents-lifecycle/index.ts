@@ -6,6 +6,12 @@ import { SessionId } from "@deepseek-ai/dsh-session";
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
+import {
+    validateObject,
+    validateString,
+    validateSessionId
+} from "../../utils/validation.ts";
+
 import type {
     AgentEvents,
     AgentInfo,
@@ -24,46 +30,6 @@ import type {
 
 export const name = "agent-lifecycle";
 export const inject = ["agents", "sessionPersistence", "rpc"];
-
-// проверка на содержание нужных полей
-function object(value: unknown, ...fields: string[]): Record<string, unknown>
-{
-    if (typeof value !== "object" || value === null || Array.isArray(value))
-    {
-        throw new Error("Expected an object");
-    }
-
-    const input = value as Record<string, unknown>;
-
-    for (const key of Object.keys(input))
-    {
-        if (!fields.includes(key)) throw new Error(`Unexpected parameter: ${key}`);
-    }
-
-    return input;
-}
-// проверка строк на ненужные пробелмы и нулевые символы
-function nonEmpty(value: unknown, field: string): string
-{
-    if (typeof value !== "string" || !value.trim() || value.includes("\0"))
-    {
-        throw new Error(`Expected a non-empty ${field}`);
-    }
-
-    return value;
-}
-// проверка того, что sessionID не содержит ненужных данных, неподдерживаемых ОС для сохранения данных
-function sessionId(value: unknown, field: string): SessionId
-{
-    const id = nonEmpty(value, field);
-
-    if (id === "." || id === ".." || /[\\/:]/.test(id))
-    {
-        throw new Error(`Invalid ${field}`);
-    }
-
-    return SessionId(id);
-}
 
 export function apply(ctx: Context): void
 {
@@ -248,14 +214,16 @@ export function apply(ctx: Context): void
 
     async function agent_create(request: unknown, signal: AbortSignal): Promise<CreateAgentResponse>
     {
-        const input = object(request, "cwd", "model");
-        const cwd = resolve(nonEmpty(input.cwd, "cwd"));
+        const input = validateObject(request, "cwd", "model");
+        const cwd = resolve(validateString(input.cwd, "cwd"));
 
-        const model = input.model === undefined ? defaultModel : object(input.model, "provider", "model");
+        const model = input.model === undefined
+            ? defaultModel
+            : validateObject(input.model, "provider", "model");
 
         const selection: ModelSelection = {
-            provider: nonEmpty(model.provider, "model.provider"),
-            model: nonEmpty(model.model, "model.model")
+            provider: validateString(model.provider, "model.provider"),
+            model: validateString(model.model, "model.model")
         };
 
         check(signal);
@@ -279,7 +247,10 @@ export function apply(ctx: Context): void
 
     function agent_list(request: unknown, signal: AbortSignal): AgentInfo[]
     {
-        if (request !== undefined && request !== null) object(request);
+        if (request !== undefined && request !== null)
+        {
+            validateObject(request);
+        }
 
         check(signal);
         return ctx.agents.list().filter(owns).map(info);
@@ -287,7 +258,8 @@ export function apply(ctx: Context): void
 
     function agent_get(request: unknown, signal: AbortSignal): AgentInfo
     {
-        const id = sessionId(object(request, "agentId").agentId, "agentId");
+        const input = validateObject(request, "agentId");
+        const id = validateSessionId(input.agentId, "agentId");
 
         check(signal);
         return info(get(id));
@@ -295,9 +267,9 @@ export function apply(ctx: Context): void
 
     function agent_send(request: unknown, signal: AbortSignal): SendAgentResponse
     {
-        const input = object(request, "agentId", "prompt");
-        const id = sessionId(input.agentId, "agentId");
-        const prompt = nonEmpty(input.prompt, "prompt");
+        const input = validateObject(request, "agentId", "prompt");
+        const id = validateSessionId(input.agentId, "agentId");
+        const prompt = validateString(input.prompt, "prompt");
         const agent = get(id);
 
         if (operations.has(id))
@@ -306,6 +278,7 @@ export function apply(ctx: Context): void
         }
 
         check(signal);
+
         agent.followup(createUserMessage({
             content: [{ type: "text", text: prompt }],
             source: { kind: "user" }
@@ -316,7 +289,8 @@ export function apply(ctx: Context): void
 
     async function agent_dispose(request: unknown, signal: AbortSignal): Promise<DisposeAgentResponse>
     {
-        const id = sessionId(object(request, "agentId").agentId, "agentId");
+        const input = validateObject(request, "agentId");
+        const id = validateSessionId(input.agentId, "agentId");
 
         check(signal);
 
@@ -354,7 +328,8 @@ export function apply(ctx: Context): void
 
     async function agent_restore(request: unknown, signal: AbortSignal): Promise<AgentInfo>
     {
-        const id = sessionId(object(request, "sessionId").sessionId, "sessionId");
+        const input = validateObject(request, "sessionId");
+        const id = validateSessionId(input.sessionId, "sessionId");
 
         // Concurrent restores wait for the owner, not for a second native resume.
         while (operations.has(id))
