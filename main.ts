@@ -25,7 +25,21 @@ const client = new HarnessClient({
     patches: [
         resolve(root, "patch/cordis.patch.yml"),
         resolve(root, "patch/disable.patch.yml"),
+
+        ...(process.env.CORE_ENABLE_FS === "true"
+            ? [resolve(root, "patch/filesystem.patch.yml")]
+            : []),
+
+        ...(process.env.CORE_ENABLE_PWSH === "true"
+            ? [resolve(root, "patch/pwsh.patch.yml")]
+            : []),
+
+        ...(process.env.CORE_ENABLE_WEB === "true"
+            ? [resolve(root, "patch/web.patch.yml")]
+            : []),
+
         resolve(root, "patch/rpc.patch.yml")
+        
     ]
 });
 
