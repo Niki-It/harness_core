@@ -1,4 +1,5 @@
 import { HarnessClient } from "@deepseek-ai/dsh-sdk-client";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -7,10 +8,39 @@ const cwd = resolve(process.env.CORE_CWD || process.cwd());
 const provider = process.env.CORE_PROVIDER || "polza";
 const model = process.env.CORE_MODEL || "openai/gpt-6-luna";
 
-if (!process.env.POLZA_API_KEY)
+const providers = JSON.parse(readFileSync(resolve(root, "providers.json"), "utf8")) as Record<string, {
+    apiKeyEnv: string;
+    models: { id: string }[];
+}>;
+
+function checkModel(providerId: string, modelId: string): void
 {
-    throw new Error("Set POLZA_API_KEY in .env");
+    const config = providers[providerId];
+
+    if (!Object.hasOwn(providers, providerId))
+    {
+        throw new Error(`Unknown provider: ${providerId}`);
+    }
+
+    if (!config.models.some(entry => entry.id === modelId))
+    {
+        throw new Error(`Unknown model: ${providerId}/${modelId}`);
+    }
+
+    if (!process.env[config.apiKeyEnv])
+    {
+        throw new Error(`Set ${config.apiKeyEnv} in .env`);
+    }
 }
+
+checkModel(provider, model);
+
+if (process.env.CORE_TITLE_PROVIDER && process.env.CORE_TITLE_MODEL)
+{
+    checkModel(process.env.CORE_TITLE_PROVIDER, process.env.CORE_TITLE_MODEL);
+}
+
+process.env.CORE_PROVIDERS_JSON = JSON.stringify(providers);
 
 if (!process.env.CORE_TOKEN || process.env.CORE_TOKEN.length < 24)
 {
@@ -25,21 +55,7 @@ const client = new HarnessClient({
     patches: [
         resolve(root, "patch/cordis.patch.yml"),
         resolve(root, "patch/disable.patch.yml"),
-
-        ...(process.env.CORE_ENABLE_FS === "true"
-            ? [resolve(root, "patch/filesystem.patch.yml")]
-            : []),
-
-        ...(process.env.CORE_ENABLE_PWSH === "true"
-            ? [resolve(root, "patch/pwsh.patch.yml")]
-            : []),
-
-        ...(process.env.CORE_ENABLE_WEB === "true"
-            ? [resolve(root, "patch/web.patch.yml")]
-            : []),
-
         resolve(root, "patch/rpc.patch.yml")
-        
     ]
 });
 

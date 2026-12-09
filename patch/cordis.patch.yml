@@ -11,14 +11,7 @@
     - id: llm-pi-ai
       name: '@deepseek-ai/dsh-llm-pi-ai'
       config:
-        providers:
-          polza:
-            displayName: Polza AI
-            apiKeyEnv: POLZA_API_KEY
-            api: openai-completions
-            baseURL: https://polza.ai/api/v1
-            # Keep the existing model and advertise the independently configured title model.
-            models: !!js "[{ id: 'openai/gpt-6-luna', name: 'OpenAI: GPT-6 Luna' }, ...(process.env.CORE_TITLE_PROVIDER === 'polza' && process.env.CORE_TITLE_MODEL && process.env.CORE_TITLE_MODEL !== 'openai/gpt-6-luna' ? [{ id: process.env.CORE_TITLE_MODEL, name: process.env.CORE_TITLE_MODEL }] : [])]"
+        providers: !!js "JSON.parse(process.env.CORE_PROVIDERS_JSON)"
 
     - id: session-title-llm
       name: '@deepseek-ai/dsh-session-title-first-prompt-llm'
