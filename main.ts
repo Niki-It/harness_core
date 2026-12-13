@@ -55,7 +55,8 @@ const client = new HarnessClient({
     patches: [
         resolve(root, "patch/cordis.patch.yml"),
         resolve(root, "patch/disable.patch.yml"),
-        resolve(root, "patch/rpc.patch.yml")
+        resolve(root, "patch/rpc.patch.yml"),
+        resolve(root, "patch/workflow.patch.yml")
     ]
 });
 
