@@ -4,3 +4,9 @@
 
     - id: agent-execution
       name: '../plugins/agent-execution/index.ts'
+
+    - id: agent-block
+      name: '../plugins/agent-block/index.ts'
+
+    - id: communication
+      name: '../plugins/communication/index.ts'
