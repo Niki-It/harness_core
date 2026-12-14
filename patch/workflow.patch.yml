@@ -4,7 +4,3 @@
 
     - id: agent-execution
       name: '../plugins/agent-execution/index.ts'
-
-    - id: agent-execution-demo
-      name: '../plugins/agent-execution-demo/index.ts'
-      disabled: !!js "process.env.CORE_BEHAVIOR_DEMO !== '1'"

@@ -3,12 +3,13 @@ import type { Agent } from "@deepseek-ai/dsh-agent";
 import { createUserMessage, errorChain } from "@deepseek-ai/dsh-llm";
 import type { ToolRunContext } from "@deepseek-ai/dsh-tools";
 import {
-    assertObjectJsonSchema,
     ToolArgsError,
     validateJsonSchemaValue
 } from "@deepseek-ai/dsh-tools";
-import { z } from "zod";
+import { wrapOutput, type GeneratedOutput } from "./output.ts";
 import { runTurn, TurnCapture } from "./run-turn.ts";
+
+export type { GeneratedOutput } from "./output.ts";
 
 export const name = "agent-execution";
 export const inject = ["agents", "tools", "systemPrompt"];
@@ -20,7 +21,7 @@ export type Behavior<C, I, O> = (ctx: C, input: I) => Promise<O>;
 export interface BehaviorOptions<I, O>
 {
     encode(input: I): string;
-    output: z.ZodType<O>;
+    output: GeneratedOutput<O>;
     signal?: AbortSignal;
 }
 
@@ -93,10 +94,7 @@ export function apply(ctx: Context): void
             throw new Error("Expected a live idle agent");
         if (attached.has(agent)) throw new Error("Agent already has a Behavior");
 
-        // Zod generates the model-facing schema; the native tool checks its subset.
-        const generated = z.toJSONSchema(options.output, { io: "input" });
-        const { $schema: _dialect, ...schema } = generated;
-        assertObjectJsonSchema(schema);
+        const schema = wrapOutput(structuredClone(options.output.schema));
 
         const agentCtx = agent.ctx;
         attached.add(agent);
@@ -104,7 +102,7 @@ export function apply(ctx: Context): void
         agentCtx.tools.register({
             name: outputTool,
             description: "Return the final structured answer to the current input.",
-            parameters: schema,
+            parameters: { ...schema },
             output: {
                 schema: {
                     type: "object",
@@ -126,7 +124,8 @@ export function apply(ctx: Context): void
                 if (violations.length) throw new ToolArgsError(violations);
 
                 exec.signal.throwIfAborted();
-                const value = options.output.parse(args);
+                // The native validator has checked the entire envelope.
+                const value = (args as { value: O }).value;
                 capture.stage(exec, value);
                 exec.concludeTurn();
 

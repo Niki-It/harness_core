@@ -7,7 +7,9 @@
         "start": "node --env-file=.env main.ts",
         "check": "tsc --noEmit",
         "build:api": "node -e \"require('node:fs').rmSync('api-package/dist', { recursive: true, force: true })\" && tsc -p tsconfig.api.json",
-        "pack:api": "npm run build:api && npm pack ./api-package --pack-destination ./api-package"
+        "pack:api": "npm run build:api && npm pack ./api-package --pack-destination ./api-package",
+        "schemas:generate": "node --experimental-strip-types scripts/schemas/generate.mjs",
+        "schemas:check": "node --experimental-strip-types scripts/schemas/generate.mjs --check"
     },
     "dependencies": {
         "@deepseek-ai/cordis": "4.1.0",
@@ -35,6 +37,7 @@
     },
     "devDependencies": {
         "@types/node": "24.19.4",
+        "ts-json-schema-generator": "2.4.0",
         "typescript": "6.0.3"
     }
 }
