@@ -11,5 +11,5 @@
     - id: communication
       name: '../plugins/communication/index.ts'
 
-    - id: communication-demo
-      name: '../plugins/communication-demo/index.ts'
+    - id: board
+      name: '../plugins/board/index.ts'
