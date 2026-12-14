@@ -1,8 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import { validateObject, validateSessionId, validateString } from "../../utils/validation.ts";
 import type { StepDetails } from "./api.ts";
-import { readSession } from "./session.ts";
-import { readStepDetails } from "./steps.ts";
+import type {} from "./service.ts";
 
 export async function history_step_get(
     ctx: Context,
@@ -14,8 +13,10 @@ export async function history_step_get(
     const sessionId = validateSessionId(input.sessionId, "sessionId");
     const stepId = validateString(input.stepId, "stepId");
 
-    const snapshot = await readSession(ctx, sessionId, signal);
-    const step = readStepDetails(snapshot, stepId, signal);
+    if (ctx.sessionOwnership.get(sessionId) !== "standalone")
+        throw new Error(`Session not found: ${sessionId}`);
+
+    const step = await ctx.agentHistory.step(sessionId, stepId, signal);
 
     if (!step)
     {

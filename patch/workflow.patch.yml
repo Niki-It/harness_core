@@ -13,3 +13,6 @@
 
     - id: board
       name: '../plugins/board/index.ts'
+
+    - id: board-service
+      name: '../plugins/board-service/index.ts'

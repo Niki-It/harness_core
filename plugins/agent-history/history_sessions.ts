@@ -69,6 +69,7 @@ export async function history_sessions(ctx: Context, request: unknown, signal: A
     for (const id of ids)
     {
         signal.throwIfAborted();
+        if (ctx.sessionOwnership.get(id) !== "standalone") continue;
         result.push(await summarize(ctx, id, stored.get(id), signal));
     }
 

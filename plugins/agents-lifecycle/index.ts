@@ -1,6 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent, AgentHandle, AgentSetup } from "@deepseek-ai/dsh-agent";
 import type {} from "../rpc/index.ts";
+import type {} from "../session-ownership/index.ts";
 import { createUserMessage, errorChain } from "@deepseek-ai/dsh-llm";
 import { SessionId } from "@deepseek-ai/dsh-session";
 import { randomUUID } from "node:crypto";
@@ -30,7 +31,7 @@ import type {
 } from "./api.ts";
 
 export const name = "agent-lifecycle";
-export const inject = ["agents", "sessionPersistence", "rpc"];
+export const inject = ["agents", "sessionPersistence", "rpc", "sessionOwnership"];
 
 export function apply(ctx: Context): void
 {
@@ -83,7 +84,8 @@ export function apply(ctx: Context): void
 
     function owns(agent: Agent): boolean
     {
-        return handles.get(agent.id)?.agent === agent;
+        return ctx.sessionOwnership.get(agent.id) === "standalone" &&
+            handles.get(agent.id)?.agent === agent;
     }
 
     function info(agent: Agent): AgentInfo
@@ -236,6 +238,7 @@ export function apply(ctx: Context): void
 
         check(signal);
         const id = SessionId(randomUUID());
+        ctx.sessionOwnership.set(id, "standalone");
 
         return run(id, () => open(signal, (setup, creationSignal) => ctx.agents.create({
             sessionId: id,
@@ -331,6 +334,8 @@ export function apply(ctx: Context): void
     {
         const input = validateObject(request, "sessionId");
         const id = validateSessionId(input.sessionId, "sessionId");
+        if (ctx.sessionOwnership.get(id) !== "standalone")
+            throw new Error(`Session not found: ${id}`);
 
         // Concurrent restores wait for the owner, not for a second native resume.
         while (operations.has(id))

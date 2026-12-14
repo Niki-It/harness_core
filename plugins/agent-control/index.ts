@@ -1,6 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent, PreStepDecision } from "@deepseek-ai/dsh-agent";
 import type {} from "../rpc/index.ts";
+import type {} from "../session-ownership/index.ts";
 import { validateObject, validateSessionId } from "../../utils/validation.ts";
 import type {
     AgentControlAPI,
@@ -12,7 +13,7 @@ import { createExecutionGate } from "./execution-gate.ts";
 import type { ExecutionGate } from "./execution-gate.ts";
 
 export const name = "agent-control";
-export const inject = ["agents", "rpc"];
+export const inject = ["agents", "rpc", "sessionOwnership"];
 
 export function apply(ctx: Context): void
 {
@@ -26,7 +27,7 @@ export function apply(ctx: Context): void
 
     function publish(data: AgentControlInfo): void
     {
-        if (closed) return;
+        if (closed || ctx.sessionOwnership.get(data.agentId) !== "standalone") return;
 
         try
         {
@@ -63,7 +64,8 @@ export function apply(ctx: Context): void
         if (closed) throw new Error("Agent Control is disposed");
 
         const agent = ctx.agents.get(id);
-        if (!agent) throw new Error(`Agent not found: ${id}`);
+        if (!agent || ctx.sessionOwnership.get(id) !== "standalone")
+            throw new Error(`Agent not found: ${id}`);
 
         return agent;
     }
@@ -125,7 +127,7 @@ export function apply(ctx: Context): void
 
     ctx.on("agent/created", ({ agent }) =>
     {
-        gateFor(agent);
+        if (ctx.sessionOwnership.get(agent.id) === "standalone") gateFor(agent);
         return undefined;
     });
 

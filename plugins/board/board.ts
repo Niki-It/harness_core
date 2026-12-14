@@ -8,31 +8,26 @@ import {
 } from "../communication/communication.ts";
 import { createAgentExecutor, type AgentBehavior } from "../agent-block/agent.ts";
 
-export type TaskStatus = "pending" | "running" | "completed" | "failed" | "blocked" | "cancelled";
-export type BoardStatus = "idle" | "running" | "paused" | "stopping";
-export type Task = {
-    id: number;
-    description: string;
-    status: TaskStatus;
-    result?: string;
-};
-
-export type BoardSnapshot = {
-    status: BoardStatus;
-    tasks: Task[];
-    active?: number;
-    cleanupError?: string;
-};
-
-export type BoardCommand =
-    | { type: "list" | "start" | "pause" | "continue" | "stop" | "skip" }
-    | { type: "add"; description: string }
-    | { type: "edit"; id: number; description: string }
-    | { type: "remove" | "retry"; id: number }
-    | { type: "move"; id: number; before: number };
+import type { BoardStatus, Task, BoardSnapshot, BoardCommand } from "./api.ts";
+export type { TaskStatus, BoardStatus, Task, BoardSnapshot, BoardCommand } from "./api.ts";
 
 export type BoardReply = { ok: true; board: BoardSnapshot } | { ok: false; error: string };
-export type BoardApi = { command(command: BoardCommand): Promise<BoardReply> };
+export type BoardApi = {
+    command(command: BoardCommand, expectedRevision?: number): Promise<BoardReply>;
+};
+
+// Only durable data, never native handles or a running graph.
+export type BoardCheckpoint = {
+    snapshot: BoardSnapshot;
+    sequence: number;
+    executionSequence: number;
+};
+
+export type BoardOptions = {
+    initial?: BoardCheckpoint;
+    checkCommand?(command: BoardCommand, expectedRevision?: number): void;
+    commit?(checkpoint: BoardCheckpoint): void;
+};
 
 export type WorkerOutcome = {
     status: "completed" | "failed" | "blocked" | "cancelled";
@@ -56,6 +51,7 @@ type Command = {
     type: "command";
     command: BoardCommand;
     reply?: (result: BoardReply) => void;
+    expectedRevision?: number;
 };
 
 type BoardOutputs = {
@@ -84,9 +80,25 @@ class BoardController<C extends WorkflowContext<C>>
     private cleanupError: string | undefined;
     private active: { execution: Execution; controller: AbortController } | undefined;
 
-    constructor()
+    private readonly options: BoardOptions;
+    private storageFailed = false;
+
+    constructor(options: BoardOptions)
     {
         super(["execute", "updated", "notice", "error"]);
+        this.options = options;
+        const initial = options.initial;
+        if (initial)
+        {
+            if (initial.snapshot.active !== undefined ||
+                initial.snapshot.tasks.some(task => task.status === "running"))
+                throw new Error("Restore must resolve interrupted tasks first");
+            this.status = initial.snapshot.status;
+            this.tasks.push(...initial.snapshot.tasks.map(task => ({ ...task })));
+            this.sequence = initial.sequence;
+            this.executionSequence = initial.executionSequence;
+            this.cleanupError = initial.snapshot.cleanupError;
+        }
     }
 
     private snapshot(): BoardSnapshot
@@ -167,12 +179,21 @@ class BoardController<C extends WorkflowContext<C>>
             case "move":
             {
                 const task = this.pending(command.id);
-                const before = this.pending(command.before);
+                const before = command.before === null ? undefined : this.pending(command.before);
+
+                const lastPending = this.tasks.findLast(item => item.status === "pending");
+                if (before === undefined && lastPending === task) break;
 
                 if (task !== before)
                 {
                     this.tasks.splice(this.tasks.indexOf(task), 1);
-                    this.tasks.splice(this.tasks.indexOf(before), 0, task);
+                    if (before)
+                        this.tasks.splice(this.tasks.indexOf(before), 0, task);
+                    else
+                    {
+                        const last = this.tasks.findLastIndex(item => item.status === "pending");
+                        this.tasks.splice(last < 0 ? this.tasks.length : last + 1, 0, task);
+                    }
                 }
                 break;
             }
@@ -181,8 +202,8 @@ class BoardController<C extends WorkflowContext<C>>
             {
                 const task = this.tasks.find(task => task.id === command.id);
 
-                if (!task || !["failed", "blocked", "cancelled"].includes(task.status))
-                    throw new Error("Only failed, blocked or cancelled tasks can be retried");
+                if (!task || !["failed", "blocked", "cancelled", "interrupted"].includes(task.status))
+                    throw new Error("Only failed, blocked, cancelled or interrupted tasks can be retried");
 
                 task.status = "pending";
                 delete task.result;
@@ -204,14 +225,12 @@ class BoardController<C extends WorkflowContext<C>>
 
             case "stop":
                 this.status = this.active ? "stopping" : "idle";
-                this.active?.controller.abort();
                 break;
 
             case "skip":
                 if (!this.active)
                     throw new Error("No active task");
 
-                this.active.controller.abort();
                 break;
         }
     }
@@ -219,11 +238,23 @@ class BoardController<C extends WorkflowContext<C>>
     public handle(ctx: C, input: Command | Finished): Partial<BoardOutputs>
     {
         let notice: string | undefined;
+        const previous = this.snapshot();
+        const previousActive = this.active;
+        const sequence = this.sequence;
+        const executionSequence = this.executionSequence;
 
         if (input.type === "command")
         {
             try
             {
+                if (input.command.type === "list")
+                {
+                    input.reply?.({ ok: true, board: previous });
+                    return {};
+                }
+                if (this.storageFailed && input.command.type !== "stop")
+                    throw new Error("Storage failed; restart Core before editing the board");
+                this.options.checkCommand?.(input.command, input.expectedRevision);
                 this.change(input.command);
             }
             catch (error)
@@ -265,8 +296,47 @@ class BoardController<C extends WorkflowContext<C>>
                 this.status = "paused";
         }
 
-        const execute = this.reserve();
+        const execute = this.storageFailed ? undefined : this.reserve();
         const updated = this.snapshot();
+
+        try
+        {
+            this.options.commit?.({
+                snapshot: updated,
+                sequence: this.sequence,
+                executionSequence: this.executionSequence
+            });
+        }
+        catch (error)
+        {
+            const message = `Board storage failed: ${errorText(error)}`;
+            if (input.type === "command")
+            {
+                this.status = previous.status;
+                this.tasks.splice(0, this.tasks.length, ...previous.tasks);
+                this.sequence = sequence;
+                this.executionSequence = executionSequence;
+                this.active = previousActive;
+                if (input.command.type === "stop") previousActive?.controller.abort();
+                input.reply?.({ ok: false, error: message });
+            }
+            else
+            {
+                // The old Worker is gone; do not resurrect it or dispatch the next one.
+                this.tasks.splice(0, this.tasks.length, ...updated.tasks.map(task =>
+                    task.id === execute?.task.id ? { ...task, status: "pending" as const } : task));
+                this.active = undefined;
+                this.status = "paused";
+                this.cleanupError = message;
+                this.storageFailed = true;
+            }
+            return { error: message };
+        }
+
+        // Cancel only after the new state has been committed.
+        if (input.type === "command" &&
+            (input.command.type === "stop" || input.command.type === "skip"))
+            previousActive?.controller.abort();
 
         if (input.type === "command")
             input.reply?.({ ok: true, board: updated });
@@ -458,7 +528,8 @@ class ExecuteWorker<C extends WorkflowContext<C>>
 
 export function createBoard<C extends WorkflowContext<C>>(
     architectBehavior: AgentBehavior<C, AgentInput<"worker">, AgentDecision<"worker">>,
-    factory: WorkerFactory<C>
+    factory: WorkerFactory<C>,
+    options: BoardOptions = {}
 )
 {
     const executor = createAgentExecutor("architect", architectBehavior);
@@ -466,7 +537,7 @@ export function createBoard<C extends WorkflowContext<C>>(
         ["worker"],
         { input: executor.input, completed: executor.outputs.completed }
     );
-    const controller = new BoardController<C>();
+    const controller = new BoardController<C>(options);
     const execute = new ExecuteWorker(architect, factory);
 
     link(controller.outputs.execute, execute.input);
@@ -487,13 +558,14 @@ export function createBoard<C extends WorkflowContext<C>>(
         api(ctx: C): BoardApi
         {
             return {
-                command: command => new Promise(resolve =>
+                command: (command, expectedRevision) => new Promise(resolve =>
                 {
                     ctx.runtime.dispatch(controller.input, ctx,
                     {
                         type: "command",
                         command,
-                        reply: resolve
+                        reply: resolve,
+                        expectedRevision
                     });
                 })
             };
