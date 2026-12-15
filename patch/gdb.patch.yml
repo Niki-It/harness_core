@@ -1,0 +1,3 @@
+- insert:
+    - id: gdb
+      name: '../plugins/gdb/index.ts'

@@ -12,36 +12,6 @@ export const ArchitectDecisionOutput: SchemaContract<Types.ArchitectDecision> = 
                 "properties": {
                     "type": {
                         "type": "string",
-                        "const": "response"
-                    },
-                    "data": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "type",
-                    "data"
-                ],
-                "additionalProperties": false
-            },
-            {
-                "type": "object",
-                "properties": {
-                    "type": {
-                        "type": "string",
-                        "const": "idle"
-                    }
-                },
-                "required": [
-                    "type"
-                ],
-                "additionalProperties": false
-            },
-            {
-                "type": "object",
-                "properties": {
-                    "type": {
-                        "type": "string",
                         "const": "message"
                     },
                     "data": {
@@ -75,15 +45,7 @@ export const ArchitectDecisionOutput: SchemaContract<Types.ArchitectDecision> = 
                     "data"
                 ],
                 "additionalProperties": false
-            }
-        ]
-    }
-};
-
-export const WorkerDecisionOutput: SchemaContract<Types.WorkerDecision> = {
-    kind: "generated",
-    schema: {
-        "oneOf": [
+            },
             {
                 "type": "object",
                 "properties": {
@@ -113,7 +75,15 @@ export const WorkerDecisionOutput: SchemaContract<Types.WorkerDecision> = {
                     "type"
                 ],
                 "additionalProperties": false
-            },
+            }
+        ]
+    }
+};
+
+export const WorkerDecisionOutput: SchemaContract<Types.WorkerDecision> = {
+    kind: "generated",
+    schema: {
+        "oneOf": [
             {
                 "type": "object",
                 "properties": {
@@ -169,6 +139,36 @@ export const WorkerDecisionOutput: SchemaContract<Types.WorkerDecision> = {
                     "type",
                     "channel",
                     "data"
+                ],
+                "additionalProperties": false
+            },
+            {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "const": "response"
+                    },
+                    "data": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "type",
+                    "data"
+                ],
+                "additionalProperties": false
+            },
+            {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "const": "idle"
+                    }
+                },
+                "required": [
+                    "type"
                 ],
                 "additionalProperties": false
             }

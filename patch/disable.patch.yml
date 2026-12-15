@@ -1,5 +1,5 @@
-# No model-facing tools while Approval is disabled.
-# Do not enable filesystem or shell patches until approval policy is restored.
+# Disable optional model-facing tools by default.
+# Explicit environment opt-ins apply their patches after this baseline.
 - id: tool-fs
   disabled: true
 - id: tool-working-directory

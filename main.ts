@@ -47,17 +47,45 @@ if (!process.env.CORE_TOKEN || process.env.CORE_TOKEN.length < 24)
     throw new Error("Set a random CORE_TOKEN (at least 24 characters) in .env");
 }
 
+function enabled(name: string): boolean
+{
+    const value = process.env[name];
+
+    if (value === undefined || value === "" || value === "0") return false;
+    if (value === "1") return true;
+
+    throw new Error(`Set ${name} to 0 or 1 in .env`);
+}
+
+const web = enabled("CORE_ENABLE_WEB");
+const fs = enabled("CORE_ENABLE_FS");
+const pwsh = enabled("CORE_ENABLE_PWSH");
+const gdb = enabled("CORE_ENABLE_GDB");
+
+const patches = [
+    resolve(root, "patch/cordis.patch.yml"),
+    resolve(root, "patch/disable.patch.yml")
+];
+
+// Optional patches override the disabled baseline, not the other way around.
+if (web) patches.push(resolve(root, "patch/web.patch.yml"));
+if (fs) patches.push(resolve(root, "patch/filesystem.patch.yml"));
+if (pwsh) patches.push(resolve(root, "patch/pwsh.patch.yml"));
+if (gdb) patches.push(resolve(root, "patch/gdb.patch.yml"));
+
+patches.push(
+    resolve(root, "patch/rpc.patch.yml"),
+    resolve(root, "patch/workflow.patch.yml")
+);
+
+console.log(`[Core] Tools: web=${web}, fs=${fs}, pwsh=${pwsh}, gdb=${gdb}`);
+
 const client = new HarnessClient({
     profile: "sdk-minimal",
     dshHome: resolve(root, ".dsh"),
     processCwd: cwd,
     initializeTimeoutMs: 30000,
-    patches: [
-        resolve(root, "patch/cordis.patch.yml"),
-        resolve(root, "patch/disable.patch.yml"),
-        resolve(root, "patch/rpc.patch.yml"),
-        resolve(root, "patch/workflow.patch.yml")
-    ]
+    patches
 });
 
 const stop = new AbortController();

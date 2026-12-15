@@ -1,3 +1,13 @@
+# FS works independently of the PowerShell patch.
+- id: sandbox
+  disabled: false
+
+- id: sandbox-policy
+  disabled: false
+
+- id: subprocess
+  disabled: false
+
 # Sandboxed filesystem backend
 - insert:
     - id: fs-sandbox
