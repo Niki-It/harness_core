@@ -1,6 +1,6 @@
 import type { Context } from "@deepseek-ai/cordis";
 import { validateObject, validateSessionId, validateString } from "../../utils/validation.ts";
-import type { StepDetails } from "./api.ts";
+import type { StepDetails } from "./types.ts";
 import type {} from "./contract.ts";
 
 export async function history_step_get(

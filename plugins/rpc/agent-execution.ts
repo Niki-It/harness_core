@@ -1,9 +1,16 @@
 import type { Context } from "@deepseek-ai/cordis";
-import type {} from "../agent-execution/index.ts";
 import type {} from "../agents-lifecycle/index.ts";
-import type { AgentsAPI, RunAgentRequest } from "../agents-lifecycle/api.ts";
+import type { JsonSchemaNode } from "@deepseek-ai/dsh-tools";
+import type { JsonValue } from "../agent-execution/index.ts";
 import type { RpcService } from "./server.ts";
 import { validateObject, validateSessionId } from "../../utils/validation.ts";
+
+interface RunAgentRequest
+{
+    agentId: string;
+    input: JsonValue;
+    outputSchema: JsonSchemaNode;
+}
 
 export function bindAgentExecution(ctx: Context, rpc: RpcService): void
 {
@@ -31,5 +38,5 @@ export function bindAgentExecution(ctx: Context, rpc: RpcService): void
         return ctx.agentExecution.run(agent, request.input, request.outputSchema, signal);
     }
 
-    ctx.effect(() => rpc.register("agent_run" satisfies keyof AgentsAPI, run));
+    ctx.effect(() => rpc.register("agent_run", run));
 }

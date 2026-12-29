@@ -1,6 +1,6 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-session-title";
-import type { SessionTitleEvent, StepInfo } from "./api.ts";
+import type { SessionTitleEvent, StepInfo } from "./types.ts";
 import { parseStep } from "./projections.ts";
 
 declare module "@deepseek-ai/cordis"

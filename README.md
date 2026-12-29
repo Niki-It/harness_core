@@ -10,7 +10,7 @@ Copy-Item .env.example .env # Только если .env ещё не сущес�
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-В `.env` указать `POLZA_API_KEY`. При включённом RPC также нужен `CORE_TOKEN` (случайный токен не менее 24 символов). `CORE_PROVIDER`, `CORE_MODEL` и `CORE_CWD` задают значения по умолчанию. Провайдеры и модели должны быть доступны в конфигурации Harness. Инструменты и Sandbox остались в исходной конфигурации: не включать файловые и shell patches без согласования разрешений.
+В `.env` указать `POLZA_API_KEY`. При включённом RPC также нужен `CORE_TOKEN` (случайный токен не менее 24 символов). `CORE_PROVIDER` и `CORE_MODEL` задают значения по умолчанию. Провайдеры и модели должны быть доступны в конфигурации Harness. Инструменты и Sandbox остались в исходной конфигурации: не включать файловые и shell patches без согласования разрешений.
 
 ```powershell
 npm run check
@@ -25,16 +25,17 @@ Ctrl+C завершает Core. Клиентам требуется TCP-подк
 
 ## API
 
-Типы методов описаны в `plugins/agents-lifecycle/api.ts`. Старый вызов `agent_create({ prompt })` больше не поддерживается: создание и отправка теперь отдельные операции.
+Внешний контракт описан в [openrpc.json](openrpc.json). Уведомления сервера отмечены полем `x-direction` со значением `server-to-client`. Старый вызов `agent_create({ prompt })` больше не поддерживается: создание и отправка теперь отдельные операции.
 
 Перед вызовами требуется `rpc/authenticate` с `{ "token": "CORE_TOKEN" }` (подставить фактическое значение). Параметры передаются как JSON-объекты; для `agent_list` можно опустить параметры или передать `{}`.
 
 | Метод | Параметры | Результат |
 |---|---|---|
-| `agent_create` | `{ cwd?, model?: { provider, model } }` | `AgentInfo` |
+| `agent_create` | `{ cwd, model?: { provider, model } }` | `AgentInfo` |
 | `agent_list` | нет | `AgentInfo[]` |
 | `agent_get` | `{ agentId }` | `AgentInfo` |
 | `agent_send` | `{ agentId, prompt }` | `{ accepted: true }` |
+| `agent_run` | `{ agentId, input, outputSchema }` | Проверенное значение из `complete_turn` после завершения хода |
 | `agent_dispose` | `{ agentId }` | `{ disposed: true }` |
 | `agent_restore` | `{ sessionId }` | `AgentInfo` |
 

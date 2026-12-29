@@ -1,6 +1,6 @@
 import type { AssistantStreamRecord } from "@deepseek-ai/dsh-llm";
 import type { SessionEvent } from "@deepseek-ai/dsh-session";
-import type { StepInfo, StepStatus, ToolInfo, ToolStatus } from "./api.ts";
+import type { StepInfo, StepStatus, ToolInfo, ToolStatus } from "./types.ts";
 import { readMessage } from "./messages.ts";
 
 export interface StepFold

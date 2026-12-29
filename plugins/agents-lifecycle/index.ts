@@ -25,7 +25,7 @@ import type {
     RestoreAgentRequest,
     SendAgentRequest,
     SendAgentResponse
-} from "./api.ts";
+} from "./types.ts";
 
 export const name = "agent-lifecycle";
 export const inject = ["agents", "sessionPersistence", "sessionOwnership"];

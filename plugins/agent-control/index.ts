@@ -5,7 +5,7 @@ import { validateObject, validateSessionId } from "../../utils/validation.ts";
 import type {
     AgentControlInfo,
     AgentControlRequest
-} from "./api.ts";
+} from "./types.ts";
 import { createExecutionGate } from "./execution-gate.ts";
 import type { ExecutionGate } from "./execution-gate.ts";
 

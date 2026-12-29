@@ -4,7 +4,7 @@ import type { ModelSelectionProjectionState } from "@deepseek-ai/dsh-agent";
 import type { ProjectionDefinition } from "@deepseek-ai/dsh-session-projection";
 import { fallbackSessionTitle } from "@deepseek-ai/dsh-session-title";
 import { z } from "zod";
-import type { StepInfo } from "./api.ts";
+import type { StepInfo } from "./types.ts";
 import { readMessage } from "./messages.ts";
 import { advanceStep, initialStep } from "./step-summary.ts";
 import type { StepFold } from "./step-summary.ts";

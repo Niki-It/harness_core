@@ -1,5 +1,5 @@
 import type { Context } from "@deepseek-ai/cordis";
-import type { StepInfo } from "./api.ts";
+import type { StepInfo } from "./types.ts";
 import { readSessionId } from "./session.ts";
 import type {} from "./contract.ts";
 

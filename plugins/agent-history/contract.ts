@@ -1,6 +1,6 @@
 import type {} from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
-import type { HistoryMessage, HistorySessionRequest, HistoryStepRequest, SessionInfo, StepDetails, StepInfo } from "./api.ts";
+import type { HistoryMessage, HistorySessionRequest, HistoryStepRequest, SessionInfo, StepDetails, StepInfo } from "./types.ts";
 
 export interface AgentHistory
 {

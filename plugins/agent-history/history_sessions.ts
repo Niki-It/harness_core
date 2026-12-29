@@ -4,7 +4,7 @@ import type { SessionPersistenceSnapshot } from "@deepseek-ai/dsh-session-persis
 import type { ProjectionSnapshot } from "@deepseek-ai/dsh-session-projection";
 import type {} from "@deepseek-ai/dsh-session-projection-cache";
 import { validateObject } from "../../utils/validation.ts";
-import type { SessionInfo } from "./api.ts";
+import type { SessionInfo } from "./types.ts";
 import { readStoredSession } from "./session.ts";
 
 const keys = ["title", "historyCatalog"] as const;

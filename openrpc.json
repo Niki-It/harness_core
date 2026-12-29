@@ -1,0 +1,1334 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "DSH Core",
+    "version": "0.1.0",
+    "description": "JSON-RPC 2.0 поверх TCP. Каждое сообщение состоит из заголовка Content-Length: N\\r\\n\\r\\n и N байт JSON в UTF-8. Первый запрос — rpc/authenticate. Параметры передаются объектом. Для методов без аргументов можно опустить params. Уведомления с x-direction=server-to-client приходят всем авторизованным соединениям без id и не требуют ответа. Для отмены отправьте уведомление $/cancelRequest с params.id исходного запроса. Код -32601 означает неизвестный метод. В сообщении ошибки -32603 подставляются имя метода и причина."
+  },
+  "servers": [
+    {
+      "name": "local",
+      "url": "tcp://127.0.0.1:7410",
+      "description": "Порт по умолчанию. Настраивается через CORE_RPC_PORT."
+    }
+  ],
+  "methods": [
+    {
+      "name": "rpc/authenticate",
+      "summary": "Авторизовать TCP-соединение.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "token",
+          "schema": {
+            "type": "string",
+            "minLength": 24
+          },
+          "required": true
+        }
+      ],
+      "description": "Передайте CORE_TOKEN в течение 10 секунд после подключения. Пройдите авторизацию заново после переподключения.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "authenticated": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            }
+          },
+          "required": [
+            "authenticated"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        }
+      ]
+    },
+    {
+      "name": "agent_create",
+      "summary": "Создать агента без первого сообщения.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "cwd",
+          "schema": {
+            "type": "string",
+            "pattern": "^(?!.*\\u0000)[\\s\\S]*\\S[\\s\\S]*$"
+          },
+          "required": true
+        },
+        {
+          "name": "model",
+          "schema": {
+            "$ref": "#/components/schemas/ModelSelection"
+          },
+          "required": false
+        }
+      ],
+      "description": "Укажите существующий каталог. Относительный путь разрешается от рабочего каталога Core. Без model используется модель Core.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_list",
+      "summary": "Получить живых агентов, доступных через Lifecycle.",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AgentInfo"
+          }
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_get",
+      "summary": "Получить состояние живого агента.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_send",
+      "summary": "Поставить текст в очередь.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        },
+        {
+          "name": "prompt",
+          "schema": {
+            "type": "string",
+            "pattern": "^(?!.*\\u0000)[\\s\\S]*\\S[\\s\\S]*$"
+          },
+          "required": true
+        }
+      ],
+      "description": "Подтверждение приходит сразу. Разрыв соединения после принятия сообщения не отменяет ход.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "accepted": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            }
+          },
+          "required": [
+            "accepted"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_run",
+      "summary": "Дождаться структурированного результата одного хода.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        },
+        {
+          "name": "input",
+          "schema": {
+            "description": "Любое JSON-значение, включая null."
+          },
+          "required": true
+        },
+        {
+          "name": "outputSchema",
+          "schema": {
+            "type": "object",
+            "description": "JSON Schema для поля value инструмента complete_turn."
+          },
+          "required": true
+        }
+      ],
+      "description": "Агент должен быть свободен, обе очереди пусты. Строка передаётся как есть, остальные значения сериализуются в JSON. Ответ приходит после подтверждения complete_turn и завершения хода. Занятый агент и отсутствие подтверждённого результата приводят к ошибке. Отмена запроса или разрыв соединения прерывает активное выполнение.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "description": "Само проверенное значение value, соответствующее outputSchema."
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "review",
+          "params": [
+            {
+              "name": "agentId",
+              "value": "example-id"
+            },
+            {
+              "name": "input",
+              "value": {
+                "task": "Верни решение"
+              }
+            },
+            {
+              "name": "outputSchema",
+              "value": {
+                "type": "string",
+                "enum": [
+                  "approve",
+                  "revise"
+                ]
+              }
+            }
+          ],
+          "result": {
+            "name": "result",
+            "value": "approve"
+          }
+        }
+      ]
+    },
+    {
+      "name": "agent_dispose",
+      "summary": "Освободить свободного агента, сохранив историю.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "disposed": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            }
+          },
+          "required": [
+            "disposed"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_restore",
+      "summary": "Восстановить агента по сессии или вернуть уже открытого.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_pause",
+      "summary": "Запросить паузу перед следующим шагом.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "description": "Возвращает текущее состояние управления без ожидания завершения хода.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentControlInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_step",
+      "summary": "Разрешить один шаг из paused. Повтор в stepping не добавляет шаг.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "description": "Возвращает текущее состояние управления без ожидания завершения хода.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentControlInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_continue",
+      "summary": "Снять паузу или отменить запрос паузы.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "description": "Возвращает текущее состояние управления без ожидания завершения хода.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentControlInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_soft_stop",
+      "summary": "Запросить остановку после текущего шага.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "description": "Возвращает текущее состояние управления без ожидания завершения хода.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentControlInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_force_stop",
+      "summary": "Запросить немедленную отмену.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "description": "Возвращает текущее состояние управления без ожидания завершения хода.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentControlInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_control_get",
+      "summary": "Прочитать состояние управления агентом.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "description": "Возвращает текущее состояние управления без ожидания завершения хода.",
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/AgentControlInfo"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "history_sessions",
+      "summary": "Список доступных сессий от недавно обновлённых к старым.",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionInfo"
+          }
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "history_messages",
+      "summary": "Прочитать сообщения сессии.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/HistoryMessage"
+          }
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "history_steps",
+      "summary": "Прочитать шаги сессии.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StepInfo"
+          }
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "history_step_get",
+      "summary": "Прочитать шаг с сообщениями и вызовами инструментов.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        },
+        {
+          "name": "stepId",
+          "schema": {
+            "type": "string",
+            "pattern": "^(?!.*\\u0000)[\\s\\S]*\\S[\\s\\S]*$"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/StepDetails"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "agent_status",
+      "summary": "Изменение состояния, создание, освобождение или ошибка агента.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "type",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "created",
+              "disposed",
+              "running",
+              "idle",
+              "error"
+            ]
+          },
+          "required": true
+        },
+        {
+          "name": "agent",
+          "schema": {
+            "$ref": "#/components/schemas/AgentInfo"
+          },
+          "required": false
+        },
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": false
+        },
+        {
+          "name": "message",
+          "schema": {
+            "type": "string"
+          },
+          "required": false
+        }
+      ],
+      "x-direction": "server-to-client",
+      "x-notification": true,
+      "description": "При created передаётся agent, в остальных случаях agentId. Только error содержит message.",
+      "x-params-schema": {
+        "$ref": "#/components/schemas/AgentStatusEvent"
+      }
+    },
+    {
+      "name": "agent_message",
+      "summary": "Новое сообщение пользователя или ассистента.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        },
+        {
+          "name": "sessionId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        },
+        {
+          "name": "messageId",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        },
+        {
+          "name": "role",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "required": true
+        },
+        {
+          "name": "content",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        },
+        {
+          "name": "timestamp",
+          "schema": {
+            "type": "number"
+          },
+          "required": true
+        }
+      ],
+      "x-direction": "server-to-client",
+      "x-notification": true
+    },
+    {
+      "name": "agent_control_status",
+      "summary": "Изменилось состояние управления.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "agentId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        },
+        {
+          "name": "status",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "pause_requested",
+              "paused",
+              "stepping",
+              "stopping"
+            ]
+          },
+          "required": true
+        }
+      ],
+      "x-direction": "server-to-client",
+      "x-notification": true
+    },
+    {
+      "name": "step_updated",
+      "summary": "Обновлена сводка шага.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        },
+        {
+          "name": "turnId",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        },
+        {
+          "name": "stepId",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        },
+        {
+          "name": "description",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        },
+        {
+          "name": "status",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "required": true
+        },
+        {
+          "name": "toolCount",
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "required": true
+        },
+        {
+          "name": "tools",
+          "schema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolInfo"
+            }
+          },
+          "required": true
+        },
+        {
+          "name": "startedAt",
+          "schema": {
+            "type": "number"
+          },
+          "required": true
+        },
+        {
+          "name": "finishedAt",
+          "schema": {
+            "type": "number"
+          },
+          "required": false
+        }
+      ],
+      "x-direction": "server-to-client",
+      "x-notification": true
+    },
+    {
+      "name": "session_title_updated",
+      "summary": "Обновлён заголовок сессии.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "sessionId",
+          "schema": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "required": true
+        },
+        {
+          "name": "title",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        }
+      ],
+      "x-direction": "server-to-client",
+      "x-notification": true
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Identifier": {
+        "type": "string",
+        "pattern": "^(?!\\.{1,2}$)(?=[\\s\\S]*\\S)[^/\\\\:\\u0000]+$"
+      },
+      "ModelSelection": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "pattern": "^(?!.*\\u0000)[\\s\\S]*\\S[\\s\\S]*$"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^(?!.*\\u0000)[\\s\\S]*\\S[\\s\\S]*$"
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ],
+        "additionalProperties": false
+      },
+      "AgentInfo": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "sessionId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "running"
+            ]
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelSelection"
+          }
+        },
+        "required": [
+          "agentId",
+          "sessionId",
+          "cwd",
+          "status",
+          "model"
+        ],
+        "additionalProperties": false
+      },
+      "AgentControlInfo": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "pause_requested",
+              "paused",
+              "stepping",
+              "stopping"
+            ]
+          }
+        },
+        "required": [
+          "agentId",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SessionInfo": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "title": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "number"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelSelection"
+          }
+        },
+        "required": [
+          "sessionId",
+          "title",
+          "cwd",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "HistoryMessage": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "messageId",
+          "role",
+          "content",
+          "timestamp"
+        ],
+        "additionalProperties": false
+      },
+      "ToolInfo": {
+        "type": "object",
+        "properties": {
+          "callId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed"
+            ]
+          }
+        },
+        "required": [
+          "callId",
+          "name",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ToolExecution": {
+        "type": "object",
+        "properties": {
+          "callId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "arguments": {
+            "type": "string"
+          },
+          "result": {},
+          "startedAt": {
+            "type": "number"
+          },
+          "finishedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "callId",
+          "name",
+          "status",
+          "arguments",
+          "startedAt"
+        ],
+        "additionalProperties": false
+      },
+      "StepInfo": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "turnId": {
+            "type": "string"
+          },
+          "stepId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "toolCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolInfo"
+            }
+          },
+          "startedAt": {
+            "type": "number"
+          },
+          "finishedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sessionId",
+          "turnId",
+          "stepId",
+          "description",
+          "status",
+          "toolCount",
+          "tools",
+          "startedAt"
+        ],
+        "additionalProperties": false
+      },
+      "StepDetails": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "turnId": {
+            "type": "string"
+          },
+          "stepId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "toolCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolExecution"
+            }
+          },
+          "startedAt": {
+            "type": "number"
+          },
+          "finishedAt": {
+            "type": "number"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryMessage"
+            }
+          }
+        },
+        "required": [
+          "sessionId",
+          "turnId",
+          "stepId",
+          "description",
+          "status",
+          "toolCount",
+          "tools",
+          "startedAt",
+          "messages"
+        ],
+        "additionalProperties": false
+      },
+      "AgentStatusEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "created"
+                ]
+              },
+              "agent": {
+                "$ref": "#/components/schemas/AgentInfo"
+              }
+            },
+            "required": [
+              "type",
+              "agent"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "disposed",
+                  "running",
+                  "idle"
+                ]
+              },
+              "agentId": {
+                "$ref": "#/components/schemas/Identifier"
+              }
+            },
+            "required": [
+              "type",
+              "agentId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "error"
+                ]
+              },
+              "agentId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "agentId",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "errors": {
+      "Unauthorized": {
+        "code": -32001,
+        "message": "Unauthorized"
+      },
+      "Cancelled": {
+        "code": -32800,
+        "message": "Request cancelled"
+      },
+      "Failed": {
+        "code": -32603,
+        "message": "Request {method} failed with message: {detail}"
+      }
+    }
+  }
+}

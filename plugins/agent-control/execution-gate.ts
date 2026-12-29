@@ -1,4 +1,4 @@
-import type { ControlStatus } from "./api.ts";
+import type { ControlStatus } from "./types.ts";
 
 export interface ExecutionGate
 {

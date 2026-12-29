@@ -1,6 +1,6 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
-import type { StepInfo } from "./api.ts";
+import type { StepInfo } from "./types.ts";
 import type { AgentHistory } from "./contract.ts";
 import { readHistorySession } from "./session.ts";
 import { readStepDetails, readStepInfos } from "./steps.ts";

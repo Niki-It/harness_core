@@ -1,4 +1,4 @@
-import type { StepDetails, StepInfo, ToolExecution } from "./api.ts";
+import type { StepDetails, StepInfo, ToolExecution } from "./types.ts";
 import { readMessage } from "./messages.ts";
 import type { HistorySnapshot } from "./session.ts";
 import { advanceStep, historicalStep, initialStep, stepId, toolResultStatus } from "./step-summary.ts";

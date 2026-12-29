@@ -1,5 +1,5 @@
 import type { Context } from "@deepseek-ai/cordis";
-import type { HistoryMessage } from "./api.ts";
+import type { HistoryMessage } from "./types.ts";
 import { readMessage } from "./messages.ts";
 import { readSession, readSessionId } from "./session.ts";
 
