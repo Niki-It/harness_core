@@ -5,6 +5,9 @@
     - id: session-ownership
       name: '../plugins/session-ownership/index.ts'
 
+    - id: agent-execution
+      name: '../plugins/agent-execution/index.ts'
+
     - id: agent-lifecycle
       name: '../plugins/agents-lifecycle/index.ts'
 

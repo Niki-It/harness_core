@@ -73,10 +73,7 @@ if (fs) patches.push(resolve(root, "patch/filesystem.patch.yml"));
 if (pwsh) patches.push(resolve(root, "patch/pwsh.patch.yml"));
 if (gdb) patches.push(resolve(root, "patch/gdb.patch.yml"));
 
-patches.push(
-    resolve(root, "patch/rpc.patch.yml"),
-    resolve(root, "patch/workflow.patch.yml")
-);
+patches.push(resolve(root, "patch/rpc.patch.yml"));
 
 console.log(`[Core] Tools: web=${web}, fs=${fs}, pwsh=${pwsh}, gdb=${gdb}`);
 

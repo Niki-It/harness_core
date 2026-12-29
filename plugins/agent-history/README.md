@@ -4,7 +4,7 @@
 
 ## Подключение
 
-Плагин подключён через `patch/rpc.patch.yml`; нативные Session Title, Session Query, Storage и Projection Cache — через существующие Cordis patches. Публичный контракт: `@harness/contracts/agent-history` (`api.ts`). Перед RPC-вызовами требуется штатная аутентификация.
+Плагин подключён через `patch/rpc.patch.yml`; нативные Session Title, Session Query, Storage и Projection Cache — через существующие Cordis patches. Типы методов находятся в `api.ts`. Перед RPC-вызовами требуется штатная аутентификация.
 
 Для схем нативных проекций используется Zod **4.6.6**, строго в соответствии с закреплёнными зависимостями Harness. Для проверки RPC-параметров остаются функции `utils/validation.ts`. Версия 4.6.7 в качестве прямой зависимости ранее приводила к резкому росту памяти TypeScript; после выравнивания версии пользователь подтвердил успешный typecheck примерно за две секунды.
 
@@ -71,7 +71,7 @@ CORE_TITLE_MODEL=
 
 ## Ручная проверка
 
-Выполнить `npm run check`, `npm run pack:api`, обновить CLI и запустить Core. Подписаться на `agent_message`, `step_updated`, `session_title_updated`.
+Выполнить `npm run check`, обновить CLI и запустить Core. Подписаться на `agent_message`, `step_updated`, `session_title_updated`.
 
 | Сценарий | Ожидается |
 | --- | --- |

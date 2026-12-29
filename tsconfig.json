@@ -16,6 +16,6 @@
     "include": [
         "main.ts",
         "plugins/**/*.ts",
-        "ipc-endpoint.ts"
+        "rpc-endpoint.ts"
     ]
 }

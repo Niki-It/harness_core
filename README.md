@@ -1,6 +1,6 @@
 # Harness Core — RPC
 
-Harness 0.2.2-rc.5, HarnessClient, sdk-minimal, Cordis. Прикладной плагин `agent-lifecycle` заменяет демонстрационный `agent-commands`. RPC — vscode-jsonrpc 8.2.1 поверх node:net (Named Pipe в Windows, Unix Domain Socket в Linux/macOS). SDK-owned Agent не создаётся намеренно.
+Harness 0.2.2-rc.5, HarnessClient, sdk-minimal, Cordis. Прикладной плагин `agent-lifecycle` заменяет демонстрационный `agent-commands`. RPC — vscode-jsonrpc 8.2.1 поверх node:net по TCP на `127.0.0.1`. Порт задаётся через `CORE_RPC_PORT` (по умолчанию `7410`). Формат сообщений — JSON-RPC 2.0, UTF-8, заголовок `Content-Length` в байтах и пустая строка перед JSON (разделитель `\r\n\r\n`). SDK-owned Agent не создаётся намеренно.
 
 ## Запуск (Node.js 24, PowerShell)
 
@@ -14,15 +14,14 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 ```powershell
 npm run check
-npm run pack:api
 npm start
 ```
 
-Ctrl+C завершает Core. Для соседнего проекта CLI после сборки контрактов выполнить `npm run update:api` и `npm run check`. Исходники CLI не входят в этот архив, поэтому его команды необходимо адаптировать к новому API.
+Ctrl+C завершает Core. Клиентам требуется TCP-подключение к тому же порту и авторизация через `rpc/authenticate`.
 
 ## API
 
-Публичные контракты: `@harness/contracts/agents` (`plugins/agents/api.ts`). Сохраняется существующий путь импорта. Старый вызов `agent_create({ prompt })` больше не поддерживается: создание и отправка теперь отдельные операции.
+Типы методов описаны в `plugins/agents-lifecycle/api.ts`. Старый вызов `agent_create({ prompt })` больше не поддерживается: создание и отправка теперь отдельные операции.
 
 Перед вызовами требуется `rpc/authenticate` с `{ "token": "CORE_TOKEN" }` (подставить фактическое значение). Параметры передаются как JSON-объекты; для `agent_list` можно опустить параметры или передать `{}`.
 
@@ -57,7 +56,7 @@ Ctrl+C завершает Core. Для соседнего проекта CLI п�
 import { createConnection } from "node:net";
 import { createInterface } from "node:readline/promises";
 import { createMessageConnection } from "vscode-jsonrpc/node.js";
-import { getEndpoint } from "./ipc-endpoint.ts";
+import { getEndpoint } from "./rpc-endpoint.ts";
 const socket = createConnection(getEndpoint());
 const rpc = createMessageConnection(socket, socket);
 const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -110,15 +109,6 @@ finally { Remove-Item .agent-lifecycle-check.mjs }
 5. Выйти из клиентского соединения во время работы агента, подключиться снова, запросить состояние. В существующем CLI проверить, что disposer, возвращённый `on`, действительно прекращает доставку событий обработчику.
 6. Остановить Core при живых агентах, запустить снова, восстановить сохранённые сессии. Проверить cwd, модель, контекст, отсутствие дублирования старых сообщений и успешное завершение процесса.
 
-## Проверки этой ревизии
-
-Контракты собраны и упакованы локально (глобальный TypeScript 5.8.3). Синтаксис нового плагина проверен средствами Node.js 22.16.0. Полный `npm run check` не завершился: в исходном архиве нет `node_modules`, npm-реестр недоступен из среды разработки (`EAI_AGAIN`). Исходники нативного API сверены с тегом `dsh-v0.2.2-rc.5` публичного репозитория DeepSeek Harness, но это не заменяет проверку с установленными пакетами. Интеграционные проверки и CLI typecheck ещё не выполнены. Тестовые фреймворки и моки не добавлены.
-
-## Сборка общих контрактов
-
-`npm run pack:api` очищает `api-package/dist`, компилирует `plugins/*/api.ts` в `.d.ts` и создаёт `api-package/harness-contracts-0.1.0.tgz`. Существующие версия пакета и схема exports сохранены для локального обновления CLI. Пакет предназначен только для `import type`.
-
-
 ## AGENTS_LIFECYCLE
 
 В написанном коде есть несколько моментов, которые требуют внимания при ручном тестировании:
@@ -146,11 +136,9 @@ CORE_TITLE_MODEL=
 ```powershell
 npm ci
 npm run check
-npm run pack:api
 npm start
 ```
 
-Обновить пакет контрактов в CLI существующим способом. Новый импорт: `@harness/contracts/agent-history`. Старый путь `@harness/contracts/agents-lifecycle` сохраняется.
 
 ### RPC API
 
@@ -210,7 +198,7 @@ rpc.onNotification("session_title_updated", data => console.log("title", data));
 
 Полный `npm run check` не пройден: нет установленных зависимостей (`@types/node`), offline `npm ci` завершился ENOTCACHED, сетевой npm-реестр недоступен. Контракты собраны глобальным TypeScript 5.8.3 вместо проектного 6.0.3. Использованные прямые зависимости уже присутствовали в lock-файле; версии Harness не менялись. Реальная регистрация схем Zod, подключение сервисов, запись кэша, уведомления и CLI требуют проверки в рабочей среде.
 
-Дополнительные ручные проверки после `npm ci`, `npm run check`, `npm run pack:api` и обновления CLI:
+Дополнительные ручные проверки после `npm ci`, `npm run check` и обновления CLI:
 
 1. Подписаться на `agent_message`, сохранить `sessionId`, `messageId`, `timestamp`, `role`, `content`. После каждого Turn сверять с `history_messages` той же сессии. После освобождения/restore не должно быть повторной рассылки старых сообщений.
 2. Создать несколько сессий, дождаться автоматических названий, получить `history_sessions`. Освободить их, повторить запрос и перезапустить Core. Сверить названия и даты. Проверить холодный запрос при отсутствии штатного cache, затем повторный после write-back; сравнить время вызовов на большом числе сессий. Кэш — производные данные в `.dsh/storages`, не история. Не удалять журналы ради теста.

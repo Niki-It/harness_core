@@ -1,16 +1,14 @@
 import type { Context } from "@deepseek-ai/cordis";
 import { timingSafeEqual } from "node:crypto";
-import { lstat, mkdir } from "node:fs/promises";
 import { createServer } from "node:net";
 import type { Socket } from "node:net";
-import { dirname } from "node:path";
 import {
     createMessageConnection,
     ErrorCodes,
     ResponseError
 } from "vscode-jsonrpc/node.js";
 import type { CancellationToken, MessageConnection } from "vscode-jsonrpc/node.js";
-import { getEndpoint } from "../../ipc-endpoint.ts";
+import { getEndpoint } from "../../rpc-endpoint.ts";
 
 export const name = "rpc";
 
@@ -41,25 +39,6 @@ interface Registration
 {
     handler: RpcHandler<unknown, unknown>;
     lifetime: AbortController;
-}
-
-async function prepareEndpoint(endpoint: string): Promise<void>
-{
-    if (process.platform === "win32") return;
-
-    const directory = dirname(endpoint);
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-
-    const info = await lstat(directory);
-
-    if (
-        !info.isDirectory() ||
-        info.uid !== process.getuid?.() ||
-        (info.mode & 0o077) !== 0
-    )
-    {
-        throw new Error("RPC directory must be private and owned by the current user");
-    }
 }
 
 function checkToken(params: unknown, expected: Buffer): boolean
@@ -145,8 +124,6 @@ export async function apply(ctx: Context): Promise<void>
             );
         }
     };
-
-    await prepareEndpoint(endpoint);
 
     const server = createServer(socket =>
     {
@@ -291,5 +268,5 @@ export async function apply(ctx: Context): Promise<void>
     });
 
     ctx.provide("rpc", rpc);
-    ctx.logger.info(`[RPC] Listening: ${endpoint}`);
+    ctx.logger.info(`[RPC] Listening: ${endpoint.host}:${endpoint.port}`);
 }

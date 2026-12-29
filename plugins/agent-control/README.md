@@ -8,12 +8,10 @@
 
 ```powershell
 npm run check
-npm run pack:api
 node --test tests/agent-control.test.mjs
 npm start
 ```
 
-Обновить пакет контрактов в CLI существующим способом. Новый импорт: `@harness/contracts/agent-control`.
 
 ## API
 
