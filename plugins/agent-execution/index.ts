@@ -1,36 +1,22 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
-import { createUserMessage, errorChain } from "@deepseek-ai/dsh-llm";
-import type { ToolRunContext } from "@deepseek-ai/dsh-tools";
-import {
-    ToolArgsError,
-    validateJsonSchemaValue
-} from "@deepseek-ai/dsh-tools";
-import { wrapOutput, type GeneratedOutput } from "./output.ts";
-import { runTurn, TurnCapture } from "./run-turn.ts";
+import { errorChain } from "@deepseek-ai/dsh-llm";
+import type { JsonSchemaNode } from "@deepseek-ai/dsh-tools";
+import { Execution, type JsonValue } from "./execution.ts";
 
-export type { GeneratedOutput } from "./output.ts";
+export type { JsonValue } from "./execution.ts";
 
 export const name = "agent-execution";
 export const inject = ["agents", "tools", "systemPrompt"];
 
-const outputTool = "structured_output";
-
-export type Behavior<C, I, O> = (ctx: C, input: I) => Promise<O>;
-
-export interface BehaviorOptions<I, O>
-{
-    encode(input: I): string;
-    output: GeneratedOutput<O>;
-    signal?: AbortSignal;
-}
-
 export interface AgentExecutionService
 {
-    createBehavior<C, I, O>(
+    run(
         agent: Agent,
-        options: BehaviorOptions<I, O>
-    ): Behavior<C, I, O>;
+        input: JsonValue,
+        outputSchema: JsonSchemaNode,
+        signal?: AbortSignal
+    ): Promise<JsonValue>;
 }
 
 declare module "@deepseek-ai/cordis"
@@ -43,8 +29,7 @@ declare module "@deepseek-ai/cordis"
 
 export function apply(ctx: Context): void
 {
-    const active = new Map<Agent, TurnCapture<unknown>>();
-    const attached = new WeakSet<Agent>();
+    const active = new Map<Agent, Execution>();
     const lifetime = new AbortController();
 
     ctx.on("agent/inbox/claimed", ({ agent, message, turn }) =>
@@ -54,9 +39,16 @@ export function apply(ctx: Context): void
 
     ctx.on("agent/inbox/discarded", ({ agent, message }) =>
     {
-        const capture = active.get(agent);
-        if (capture?.messageId === message.id)
-            capture.fail(new Error("Input was discarded"));
+        const execution = active.get(agent);
+
+        if (execution && execution.messageId === message.id)
+            execution.fail(new Error("Input was discarded"));
+    });
+
+    ctx.on("agent/turn-stopping", ({ agent, turn, signal }) =>
+    {
+        if (!signal.aborted)
+            active.get(agent)?.remind(turn);
     });
 
     ctx.on("agent/error", ({ agent, error }) =>
@@ -71,106 +63,50 @@ export function apply(ctx: Context): void
 
     ctx.on("session/event", (session, event) =>
     {
-        if (event.seq < session.firstLiveSeq) return;
+        if (event.seq < session.firstLiveSeq || event.type !== "turn/end")
+            return;
 
         const agent = ctx.agents.get(session.id);
-        if (!agent || agent.session !== session) return;
 
-        const capture = active.get(agent);
-        if (!capture) return;
-
-        if (event.type === "turn/start") capture.start(event.data.turn);
-        if (event.type === "turn/end") capture.end(event.data.turn, event.data.reason.kind);
+        if (agent && agent.session === session)
+            active.get(agent)?.end(event.data.turn, event.data.reason.kind);
     });
 
-    function createBehavior<C, I, O>(
-        agent: Agent,
-        options: BehaviorOptions<I, O>
-    ): Behavior<C, I, O>
+    const service: AgentExecutionService = 
     {
-        lifetime.signal.throwIfAborted();
-
-        if (ctx.agents.get(agent.id) !== agent || agent.status !== "idle")
-            throw new Error("Expected a live idle agent");
-        if (attached.has(agent)) throw new Error("Agent already has a Behavior");
-
-        const schema = wrapOutput(structuredClone(options.output.schema));
-
-        const agentCtx = agent.ctx;
-        attached.add(agent);
-
-        agentCtx.tools.register({
-            name: outputTool,
-            description: "Return the final structured answer to the current input.",
-            parameters: { ...schema },
-            output: {
-                schema: {
-                    type: "object",
-                    properties: { recorded: { type: "boolean", const: true } },
-                    required: ["recorded"],
-                    additionalProperties: false
-                },
-                render: () => [{ type: "text", text: "Result accepted." }]
-            },
-            async execute(args: unknown, exec: ToolRunContext)
-            {
-                if (exec.agent !== agent || exec.parent !== undefined)
-                    throw new Error("Only direct calls from this agent are supported");
-
-                const capture = active.get(agent);
-                if (!capture) throw new Error("No active Behavior");
-
-                const violations = validateJsonSchemaValue(schema, args);
-                if (violations.length) throw new ToolArgsError(violations);
-
-                exec.signal.throwIfAborted();
-                // The native validator has checked the entire envelope.
-                const value = (args as { value: O }).value;
-                capture.stage(exec, value);
-                exec.concludeTurn();
-
-                return { recorded: true };
-            }
-        });
-
-        agentCtx.systemPrompt.section({
-            name: "agent-execution:output",
-            order: agentCtx.systemPrompt.getSectionOrder("STRUCTURED_OUTPUT"),
-            text: "Complete each task by calling structured_output with the required arguments. " +
-                "Do not finish with a plain text answer."
-        });
-
-        agentCtx.tools.guard(() => active.get(agent)?.isCaptured()
-            ? "Structured result already accepted for this Turn."
-            : undefined);
-
-        agentCtx.on("tools/result", (exec, result) =>
+        async run(agent, input, outputSchema, signal)
         {
-            if (exec.name === outputTool && exec.agent === agent)
-                active.get(agent)?.confirm(exec, result.isError);
-        });
-
-        return async (_ctx, input) =>
-        {
-            const signal = options.signal
-                ? AbortSignal.any([options.signal, lifetime.signal])
+            const cancellation = signal
+                ? AbortSignal.any([signal, lifetime.signal])
                 : lifetime.signal;
 
-            signal.throwIfAborted();
-            if (ctx.agents.get(agent.id) !== agent) throw new Error("Agent is no longer live");
+            cancellation.throwIfAborted();
 
-            const message = createUserMessage({
-                content: [{ type: "text", text: options.encode(input) }],
-                source: { kind: "user" }
-            });
-            const capture = new TurnCapture<O>(message.id);
+            if (ctx.agents.get(agent.id) !== agent)
+                throw new Error("Agent is no longer live");
 
-            return runTurn(agent, message, capture, active, signal);
-        };
-    }
+            if (
+                active.has(agent) ||
+                agent.status !== "idle" ||
+                agent.inbox.nextTurn.length ||
+                agent.inbox.nextStep.length
+            )
+                throw new Error("Agent must be idle with an empty inbox");
+
+            const execution = new Execution(agent, input, cancellation);
+            active.set(agent, execution);
+
+            try
+            {
+                return await execution.run(outputSchema);
+            }
+            finally
+            {
+                active.delete(agent);
+            }
+        }
+    };
 
     ctx.effect(() => () => lifetime.abort());
-
-    const service: AgentExecutionService = { createBehavior };
     ctx.provide("agentExecution", service);
 }
