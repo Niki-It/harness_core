@@ -42,11 +42,6 @@ if (process.env.CORE_TITLE_PROVIDER && process.env.CORE_TITLE_MODEL)
 
 process.env.CORE_PROVIDERS_JSON = JSON.stringify(providers);
 
-if (!process.env.CORE_TOKEN || process.env.CORE_TOKEN.length < 24)
-{
-    throw new Error("Set a random CORE_TOKEN (at least 24 characters) in .env");
-}
-
 function enabled(name: string): boolean
 {
     const value = process.env[name];
@@ -62,6 +57,14 @@ const fs = enabled("CORE_ENABLE_FS");
 const pwsh = enabled("CORE_ENABLE_PWSH");
 const gdb = enabled("CORE_ENABLE_GDB");
 
+const rpc = process.env.CORE_ENABLE_RPC === undefined || enabled("CORE_ENABLE_RPC");
+
+if (rpc &&
+    (!process.env.CORE_TOKEN || process.env.CORE_TOKEN.length < 24))
+{
+    throw new Error("Set a random CORE_TOKEN (at least 24 characters) in .env");
+}
+
 const patches = [
     resolve(root, "patch/cordis.patch.yml"),
     resolve(root, "patch/disable.patch.yml")
@@ -73,7 +76,9 @@ if (fs) patches.push(resolve(root, "patch/filesystem.patch.yml"));
 if (pwsh) patches.push(resolve(root, "patch/pwsh.patch.yml"));
 if (gdb) patches.push(resolve(root, "patch/gdb.patch.yml"));
 
-patches.push(resolve(root, "patch/rpc.patch.yml"));
+patches.push(resolve(root, "patch/agents.patch.yml"));
+
+if (rpc) patches.push(resolve(root, "patch/rpc.patch.yml"));
 
 console.log(`[Core] Tools: web=${web}, fs=${fs}, pwsh=${pwsh}, gdb=${gdb}`);
 

@@ -1,11 +1,8 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent, PreStepDecision } from "@deepseek-ai/dsh-agent";
-import type {} from "../rpc/index.ts";
 import type {} from "../session-ownership/index.ts";
 import { validateObject, validateSessionId } from "../../utils/validation.ts";
 import type {
-    AgentControlAPI,
-    AgentControlEvents,
     AgentControlInfo,
     AgentControlRequest
 } from "./api.ts";
@@ -13,7 +10,30 @@ import { createExecutionGate } from "./execution-gate.ts";
 import type { ExecutionGate } from "./execution-gate.ts";
 
 export const name = "agent-control";
-export const inject = ["agents", "rpc", "sessionOwnership"];
+export const inject = ["agents", "sessionOwnership"];
+
+declare module "@deepseek-ai/cordis"
+{
+    interface Events
+    {
+        "agent-control/status"(data: AgentControlInfo): void;
+    }
+
+    interface Context
+    {
+        agentControl: AgentControl;
+    }
+}
+
+export interface AgentControl
+{
+    pause(request: AgentControlRequest, signal: AbortSignal): AgentControlInfo;
+    step(request: AgentControlRequest, signal: AbortSignal): AgentControlInfo;
+    resume(request: AgentControlRequest, signal: AbortSignal): AgentControlInfo;
+    softStop(request: AgentControlRequest, signal: AbortSignal): AgentControlInfo;
+    forceStop(request: AgentControlRequest, signal: AbortSignal): AgentControlInfo;
+    get(request: AgentControlRequest, signal: AbortSignal): AgentControlInfo;
+}
 
 export function apply(ctx: Context): void
 {
@@ -31,7 +51,7 @@ export function apply(ctx: Context): void
 
         try
         {
-            void ctx.rpc.emit("agent_control_status" satisfies keyof AgentControlEvents, data).catch(report);
+            ctx.emit("agent-control/status", data);
         }
         catch (error)
         {
@@ -101,7 +121,7 @@ export function apply(ctx: Context): void
         gate.stop(false, true, !insideStep);
     }
 
-    // Register the global hook before exposing RPC, not after create/resume returns.
+    // Install the global hook before exposing the control service.
     ctx.on("agent/pre-step", async ({ agent, signal }, next): Promise<PreStepDecision> =>
     {
         const decision = await next();
@@ -196,28 +216,15 @@ export function apply(ctx: Context): void
         gates.clear();
     });
 
-    ctx.effect(() => ctx.rpc.register<AgentControlRequest, AgentControlInfo>(
-        "agent_pause" satisfies keyof AgentControlAPI,
-        (request, signal) => execute(request, signal, gate => gate.pause())
-    ));
-    ctx.effect(() => ctx.rpc.register<AgentControlRequest, AgentControlInfo>(
-        "agent_step" satisfies keyof AgentControlAPI,
-        (request, signal) => execute(request, signal, gate => gate.step())
-    ));
-    ctx.effect(() => ctx.rpc.register<AgentControlRequest, AgentControlInfo>(
-        "agent_continue" satisfies keyof AgentControlAPI,
-        (request, signal) => execute(request, signal, gate => gate.resume())
-    ));
-    ctx.effect(() => ctx.rpc.register<AgentControlRequest, AgentControlInfo>(
-        "agent_soft_stop" satisfies keyof AgentControlAPI,
-        (request, signal) => execute(request, signal, softStop)
-    ));
-    ctx.effect(() => ctx.rpc.register<AgentControlRequest, AgentControlInfo>(
-        "agent_force_stop" satisfies keyof AgentControlAPI,
-        (request, signal) => execute(request, signal, (gate, agent) => gate.stop(true, agent.status === "running"))
-    ));
-    ctx.effect(() => ctx.rpc.register<AgentControlRequest, AgentControlInfo>(
-        "agent_control_get" satisfies keyof AgentControlAPI,
-        (request, signal) => execute(request, signal)
-    ));
+    const service: AgentControl =
+    {
+        pause: (request, signal) => execute(request, signal, gate => gate.pause()),
+        step: (request, signal) => execute(request, signal, gate => gate.step()),
+        resume: (request, signal) => execute(request, signal, gate => gate.resume()),
+        softStop: (request, signal) => execute(request, signal, softStop),
+        forceStop: (request, signal) => execute(request, signal, (gate, agent) => gate.stop(true, agent.status === "running")),
+        get: (request, signal) => execute(request, signal)
+    };
+
+    ctx.provide("agentControl", service);
 }

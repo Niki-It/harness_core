@@ -10,12 +10,16 @@ Copy-Item .env.example .env # Только если .env ещё не сущес�
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-В `.env` указать `POLZA_API_KEY` и `CORE_TOKEN` (случайный токен не менее 24 символов). `CORE_PROVIDER`, `CORE_MODEL` и `CORE_CWD` задают значения по умолчанию. Провайдеры и модели должны быть доступны в конфигурации Harness. Инструменты и Sandbox остались в исходной конфигурации: не включать файловые и shell patches без согласования разрешений.
+В `.env` указать `POLZA_API_KEY`. При включённом RPC также нужен `CORE_TOKEN` (случайный токен не менее 24 символов). `CORE_PROVIDER`, `CORE_MODEL` и `CORE_CWD` задают значения по умолчанию. Провайдеры и модели должны быть доступны в конфигурации Harness. Инструменты и Sandbox остались в исходной конфигурации: не включать файловые и shell patches без согласования разрешений.
 
 ```powershell
 npm run check
 npm start
 ```
+
+По умолчанию RPC включён. При `CORE_ENABLE_RPC=0` Core загружает сервисы агентов без TCP-сервера. В этом режиме `CORE_TOKEN` не требуется.
+
+Плагин может указать нужные сервисы в `inject` и обращаться к ним через `ctx.agentLifecycle`, `ctx.agentControl` и `ctx.agentHistory`. Например, `ctx.agentLifecycle.list(undefined, signal)` возвращает список агентов. Для подписки на изменения статуса используется `ctx.on("agent-lifecycle/status", handler)`. Адаптеры в `plugins/rpc` связывают сервисы и события Cordis с внешним API.
 
 Ctrl+C завершает Core. Клиентам требуется TCP-подключение к тому же порту и авторизация через `rpc/authenticate`.
 
@@ -120,7 +124,7 @@ finally { Remove-Item .agent-lifecycle-check.mjs }
 - Значения модели по умолчанию заданы через переменные окружения и резервные константы, а не получаются непосредственно из нативного сервиса конфигурации.
 ## AGENT_HISTORY
 
-Независимый read-only плагин `plugins/agent-history`. Не восстанавливает и не останавливает агентов. Подключается через `patch/rpc.patch.yml`, использует штатные SessionStore и Session Persistence. Для активных сессий читает снимок в памяти, для остальных — открывает persistence handle в режиме `read` и закрывает его в `finally`. Функции проверки параметров переиспользуются из `utils/validation.ts`.
+Независимый read-only плагин `plugins/agent-history`. Не восстанавливает и не останавливает агентов. Подключается через `patch/agents.patch.yml`, использует штатные SessionStore и Session Persistence. Для активных сессий читает снимок в памяти, для остальных — открывает persistence handle в режиме `read` и закрывает его в `finally`. Функции проверки параметров переиспользуются из `utils/validation.ts`.
 
 ### Подключение и сборка
 

@@ -1,18 +1,3 @@
 - insert:
     - id: rpc
       name: '../plugins/rpc/index.ts'
-
-    - id: session-ownership
-      name: '../plugins/session-ownership/index.ts'
-
-    - id: agent-execution
-      name: '../plugins/agent-execution/index.ts'
-
-    - id: agent-lifecycle
-      name: '../plugins/agents-lifecycle/index.ts'
-
-    - id: agent-history
-      name: '../plugins/agent-history/index.ts'
-
-    - id: agent-control
-      name: '../plugins/agent-control/index.ts'

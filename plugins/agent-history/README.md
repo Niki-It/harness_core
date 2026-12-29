@@ -4,7 +4,7 @@
 
 ## Подключение
 
-Плагин подключён через `patch/rpc.patch.yml`; нативные Session Title, Session Query, Storage и Projection Cache — через существующие Cordis patches. Типы методов находятся в `api.ts`. Перед RPC-вызовами требуется штатная аутентификация.
+Плагин подключён через `patch/agents.patch.yml`; нативные Session Title, Session Query, Storage и Projection Cache — через существующие Cordis patches. Типы методов находятся в `api.ts`. Перед RPC-вызовами требуется штатная аутентификация.
 
 Для схем нативных проекций используется Zod **4.6.6**, строго в соответствии с закреплёнными зависимостями Harness. Для проверки RPC-параметров остаются функции `utils/validation.ts`. Версия 4.6.7 в качестве прямой зависимости ранее приводила к резкому росту памяти TypeScript; после выравнивания версии пользователь подтвердил успешный typecheck примерно за две секунды.
 
@@ -53,7 +53,7 @@ CORE_TITLE_MODEL=
 | `session.ts` | Чтение живых и сохранённых сессий |
 | `messages.ts` | Извлечение сообщений через общую функцию |
 | `steps.ts`, `step-summary.ts` | Построение подробностей и единый алгоритм краткой проекции |
-| `projections.ts`, `events.ts` | Нативные проекции и уведомления RPC |
+| `projections.ts`, `events.ts` | Нативные проекции и события Cordis |
 
 Живая история читается через `SessionQuery.observeSession()` с освобождением observation. Сохранённая — через read-only persistence handle с обязательным закрытием. `readEvents()` в rc.5 отсутствует; прямых вызовов deprecated `snapshotEvents()` в плагине нет, но нативная реализация Session Query использует его внутри.
 

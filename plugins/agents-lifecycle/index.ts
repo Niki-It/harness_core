@@ -1,6 +1,5 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent, AgentHandle, AgentSetup } from "@deepseek-ai/dsh-agent";
-import type {} from "../rpc/index.ts";
 import type {} from "../session-ownership/index.ts";
 import { createUserMessage, errorChain } from "@deepseek-ai/dsh-llm";
 import { SessionId } from "@deepseek-ai/dsh-session";
@@ -15,11 +14,9 @@ import {
 import { readMessage } from "../../utils/session-message.ts";
 
 import type {
-    AgentEvents,
     AgentInfo,
     AgentMessageEvent,
     AgentRequest,
-    AgentsAPI,
     AgentStatusEvent,
     CreateAgentRequest,
     CreateAgentResponse,
@@ -31,7 +28,31 @@ import type {
 } from "./api.ts";
 
 export const name = "agent-lifecycle";
-export const inject = ["agents", "sessionPersistence", "rpc", "sessionOwnership"];
+export const inject = ["agents", "sessionPersistence", "sessionOwnership"];
+
+declare module "@deepseek-ai/cordis"
+{
+    interface Events
+    {
+        "agent-lifecycle/status"(data: AgentStatusEvent): void;
+        "agent-lifecycle/message"(data: AgentMessageEvent): void;
+    }
+
+    interface Context
+    {
+        agentLifecycle: AgentLifecycle;
+    }
+}
+
+export interface AgentLifecycle
+{
+    create(request: CreateAgentRequest | undefined, signal: AbortSignal): Promise<CreateAgentResponse>;
+    list(request: undefined, signal: AbortSignal): AgentInfo[];
+    get(request: AgentRequest, signal: AbortSignal): AgentInfo;
+    send(request: SendAgentRequest, signal: AbortSignal): SendAgentResponse;
+    dispose(request: AgentRequest, signal: AbortSignal): Promise<DisposeAgentResponse>;
+    restore(request: RestoreAgentRequest, signal: AbortSignal): Promise<AgentInfo>;
+}
 
 export function apply(ctx: Context): void
 {
@@ -58,28 +79,16 @@ export function apply(ctx: Context): void
         ctx.logger.warn(error instanceof Error ? error : new Error(String(error)));
     }
 
-    function emit<K extends keyof AgentEvents>(event: K, data: AgentEvents[K]): void
-    {
-        if (lifetime.signal.aborted) return;
-
-        try
-        {
-            void ctx.rpc.emit(event, data).catch(report);
-        }
-        catch (error)
-        {
-            report(error);
-        }
-    }
-
     function status(data: AgentStatusEvent): void
     {
-        emit("agent_status" satisfies keyof AgentEvents, data);
+        if (!lifetime.signal.aborted)
+            ctx.emit("agent-lifecycle/status", data);
     }
 
     function message(data: AgentMessageEvent): void
     {
-        emit("agent_message" satisfies keyof AgentEvents, data);
+        if (!lifetime.signal.aborted)
+            ctx.emit("agent-lifecycle/message", data);
     }
 
     function owns(agent: Agent): boolean
@@ -410,22 +419,15 @@ export function apply(ctx: Context): void
         }
     });
 
-    ctx.effect(() => ctx.rpc.register<CreateAgentRequest | undefined, CreateAgentResponse>(
-        "agent_create" satisfies keyof AgentsAPI, agent_create
-    ));
-    ctx.effect(() => ctx.rpc.register<undefined, AgentInfo[]>(
-        "agent_list" satisfies keyof AgentsAPI, agent_list
-    ));
-    ctx.effect(() => ctx.rpc.register<AgentRequest, AgentInfo>(
-        "agent_get" satisfies keyof AgentsAPI, agent_get
-    ));
-    ctx.effect(() => ctx.rpc.register<SendAgentRequest, SendAgentResponse>(
-        "agent_send" satisfies keyof AgentsAPI, agent_send
-    ));
-    ctx.effect(() => ctx.rpc.register<AgentRequest, DisposeAgentResponse>(
-        "agent_dispose" satisfies keyof AgentsAPI, agent_dispose
-    ));
-    ctx.effect(() => ctx.rpc.register<RestoreAgentRequest, AgentInfo>(
-        "agent_restore" satisfies keyof AgentsAPI, agent_restore
-    ));
+    const service: AgentLifecycle =
+    {
+        create: agent_create,
+        list: agent_list,
+        get: agent_get,
+        send: agent_send,
+        dispose: agent_dispose,
+        restore: agent_restore
+    };
+
+    ctx.provide("agentLifecycle", service);
 }

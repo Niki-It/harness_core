@@ -1,18 +1,14 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-session-title";
-import type {} from "../rpc/index.ts";
-import type { HistoryEvents, StepInfo } from "./api.ts";
+import type { SessionTitleEvent, StepInfo } from "./api.ts";
 import { parseStep } from "./projections.ts";
 
-function emit<K extends keyof HistoryEvents>(ctx: Context, event: K, data: HistoryEvents[K]): void
+declare module "@deepseek-ai/cordis"
 {
-    try
+    interface Events
     {
-        void ctx.rpc.emit(event, data).catch(error => ctx.logger.warn(error));
-    }
-    catch (error)
-    {
-        ctx.logger.warn(error);
+        "agent-history/step-updated"(data: StepInfo): void;
+        "agent-history/title-updated"(data: SessionTitleEvent): void;
     }
 }
 
@@ -28,7 +24,7 @@ export function subscribe(ctx: Context, onStep: (step: StepInfo) => void): void
 
         onStep(step);
         if (ctx.sessionOwnership.get(session.id) === "standalone")
-            emit(ctx, "step_updated" satisfies keyof HistoryEvents, step);
+            ctx.emit("agent-history/step-updated", step);
     });
 
     ctx.on("session/event", (session, event) =>
@@ -36,7 +32,7 @@ export function subscribe(ctx: Context, onStep: (step: StepInfo) => void): void
         if (ctx.sessionOwnership.get(session.id) !== "standalone") return;
         if (event.seq < session.firstLiveSeq || event.type !== "session/title") return;
 
-        emit(ctx, "session_title_updated" satisfies keyof HistoryEvents, {
+        ctx.emit("agent-history/title-updated", {
             sessionId: session.id,
             title: event.data.title
         });
