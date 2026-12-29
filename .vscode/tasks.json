@@ -29,18 +29,6 @@
             "group": "test"
         },
         {
-            "label": "pack:api",
-            "type": "shell",
-            "command": "npm run pack:api",
-            "problemMatcher": "$tsc",
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": true
-            },
-            "group": "build"
-        },
-        {
             "label": "test",
             "type": "process",
             "command": "node",
@@ -55,39 +43,6 @@
                 "clear": true
             },
             "group": "test"
-        },
-        {
-            "label": "schemas:generate",
-            "type": "shell",
-            "command": "npm run schemas:generate",
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": true
-            },
-            "group": "build"
-        },
-        {
-            "label": "schemas:check",
-            "type": "shell",
-            "command": "npm run schemas:check",
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": true
-            },
-            "group": "build"
-        },
-        {
-            "label": "schemas:prepare",
-            "dependsOrder": "sequence",
-            "dependsOn": [
-                "schemas:generate",
-                "schemas:check"
-            ],
-            "problemMatcher": []
         }
     ]
 }

@@ -1,6 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { SessionId } from "@deepseek-ai/dsh-session";
-import type { HistoryMessage, HistorySessionRequest, HistoryStepRequest, SessionInfo, StepDetails, StepInfo } from "./api.ts";
+import type { StepInfo } from "./api.ts";
+import type { AgentHistory } from "./contract.ts";
 import { readHistorySession } from "./session.ts";
 import { readStepDetails, readStepInfos } from "./steps.ts";
 
@@ -9,26 +10,7 @@ import { history_messages } from "./history_messages.ts";
 import { history_steps } from "./history_steps.ts";
 import { history_step_get } from "./history_step_get.ts";
 
-export interface AgentHistory
-{
-    listSessions(request: undefined, signal: AbortSignal): Promise<SessionInfo[]>;
-    listMessages(request: HistorySessionRequest, signal: AbortSignal): Promise<HistoryMessage[]>;
-    listSteps(request: HistorySessionRequest, signal: AbortSignal): Promise<StepInfo[]>;
-    getStep(request: HistoryStepRequest, signal: AbortSignal): Promise<StepDetails>;
-
-    // Trusted in-process reads.
-    steps(id: SessionId, signal: AbortSignal): Promise<StepInfo[] | undefined>;
-    step(id: SessionId, stepId: string, signal: AbortSignal): Promise<StepDetails | undefined>;
-    onStep(listener: (step: StepInfo) => void): () => void;
-}
-
-declare module "@deepseek-ai/cordis"
-{
-    interface Context
-    {
-        agentHistory: AgentHistory;
-    }
-}
+export type { AgentHistory } from "./contract.ts";
 
 export function createAgentHistory(ctx: Context)
 {

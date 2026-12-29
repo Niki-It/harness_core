@@ -6,7 +6,7 @@ import {
     type JsonSchemaNode,
     type ToolExecutionToken
 } from "@deepseek-ai/dsh-tools";
-import type { JsonValue } from "./execution.ts";
+import type { JsonValue } from "./json-value.ts";
 
 export class CompleteTurn
 {

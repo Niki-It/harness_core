@@ -3,14 +3,9 @@ import { createUserMessage } from "@deepseek-ai/dsh-llm";
 import type { UserMessage } from "@deepseek-ai/dsh-session";
 import type { JsonSchemaNode } from "@deepseek-ai/dsh-tools";
 import { CompleteTurn } from "./complete-turn.ts";
+import type { JsonValue } from "./json-value.ts";
 
-export type JsonValue =
-    | null
-    | boolean
-    | number
-    | string
-    | JsonValue[]
-    | { [key: string]: JsonValue };
+export type { JsonValue } from "./json-value.ts";
 
 export class Execution
 {
