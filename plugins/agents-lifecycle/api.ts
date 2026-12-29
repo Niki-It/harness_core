@@ -1,3 +1,6 @@
+import type { JsonSchemaNode } from "@deepseek-ai/dsh-tools";
+import type { JsonValue } from "../agent-execution/index.ts";
+
 export type AgentStatus = "idle" | "running";
 
 export interface ModelSelection
@@ -36,6 +39,12 @@ export interface SendAgentRequest extends AgentRequest
 export interface SendAgentResponse
 {
     accepted: true;
+}
+
+export interface RunAgentRequest extends AgentRequest
+{
+    input: JsonValue;
+    outputSchema: JsonSchemaNode;
 }
 
 export interface DisposeAgentResponse
@@ -77,6 +86,7 @@ export interface AgentsAPI
     agent_list(): Promise<AgentInfo[]>;
     agent_get(request: AgentRequest): Promise<AgentInfo>;
     agent_send(request: SendAgentRequest): Promise<SendAgentResponse>;
+    agent_run(request: RunAgentRequest): Promise<JsonValue>;
     agent_dispose(request: AgentRequest): Promise<DisposeAgentResponse>;
     agent_restore(request: RestoreAgentRequest): Promise<AgentInfo>;
 
