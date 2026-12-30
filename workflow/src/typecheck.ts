@@ -91,5 +91,5 @@ export function typecheck(file?: string): void
         actual.flags & (ts.TypeFlags.Any | ts.TypeFlags.Never) ||
         !checker.isTypeAssignableTo(actual, expected)
     )
-        throw new Error(`${file}: default export must implement Workflow.run(ctx): Promise<unknown>`);
+        throw new Error(`${file}: default export must define name and run(ctx): Promise<unknown>`);
 }

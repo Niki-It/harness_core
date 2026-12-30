@@ -4,7 +4,7 @@ import type { HistoryMessage, HistorySessionRequest, HistoryStepRequest, Session
 
 export interface AgentHistory
 {
-    listSessions(request: undefined, signal: AbortSignal): Promise<SessionInfo[]>;
+    listSessions(request: { tag?: string } | undefined, signal: AbortSignal): Promise<SessionInfo[]>;
     listMessages(request: HistorySessionRequest, signal: AbortSignal): Promise<HistoryMessage[]>;
     listSteps(request: HistorySessionRequest, signal: AbortSignal): Promise<StepInfo[]>;
     getStep(request: HistoryStepRequest, signal: AbortSignal): Promise<StepDetails>;

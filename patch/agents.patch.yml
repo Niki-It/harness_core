@@ -1,6 +1,6 @@
 - insert:
-    - id: session-ownership
-      name: '../plugins/session-ownership/index.ts'
+    - id: session-metadata
+      name: '../plugins/session-metadata/index.ts'
 
     - id: agent-execution
       name: '../plugins/agent-execution/index.ts'

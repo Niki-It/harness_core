@@ -23,13 +23,13 @@ export function subscribe(ctx: Context, onStep: (step: StepInfo) => void): void
         if (!step) return;
 
         onStep(step);
-        if (ctx.sessionOwnership.get(session.id) === "standalone")
+        if (ctx.sessionMetadata.has(session.id))
             ctx.emit("agent-history/step-updated", step);
     });
 
     ctx.on("session/event", (session, event) =>
     {
-        if (ctx.sessionOwnership.get(session.id) !== "standalone") return;
+        if (!ctx.sessionMetadata.has(session.id)) return;
         if (event.seq < session.firstLiveSeq || event.type !== "session/title") return;
 
         ctx.emit("agent-history/title-updated", {

@@ -1,5 +1,8 @@
 export interface SessionInfo
 {
+    name: string;
+    tag: string;
+    tool_tags: string[];
     sessionId: string;
     title: string;
     cwd: string;

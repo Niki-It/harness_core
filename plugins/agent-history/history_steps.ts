@@ -10,7 +10,7 @@ export async function history_steps(
 ): Promise<StepInfo[]>
 {
     const id = readSessionId(request);
-    if (ctx.sessionOwnership.get(id) !== "standalone")
+    if (!ctx.sessionMetadata.has(id))
         throw new Error(`Session not found: ${id}`);
 
     const steps = await ctx.agentHistory.steps(id, signal);

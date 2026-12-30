@@ -72,6 +72,43 @@
             "$ref": "#/components/schemas/ModelSelection"
           },
           "required": false
+        },
+        {
+          "name": "systemPrompt",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000]+$"
+          },
+          "description": "Дополнительная системная инструкция для этой сессии. Передаётся буквально и сохраняется при восстановлении."
+        },
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/AgentLabel"
+          },
+          "required": false,
+          "description": "Имя агента. По умолчанию agent."
+        },
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/AgentLabel"
+          },
+          "required": false,
+          "description": "Группа сессий. По умолчанию standalone."
+        },
+        {
+          "name": "tool_tags",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000]+$"
+            }
+          },
+          "required": false,
+          "description": "Начальные метки инструментов. По умолчанию пустой список. Повторы удаляются. Права не меняются."
         }
       ],
       "description": "Укажите существующий каталог. Относительный путь разрешается от рабочего каталога Core. Без model используется модель Core.",
@@ -98,7 +135,16 @@
       "name": "agent_list",
       "summary": "Получить живых агентов, доступных через Lifecycle.",
       "paramStructure": "by-name",
-      "params": [],
+      "params": [
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/AgentLabel"
+          },
+          "required": false,
+          "description": "Точное совпадение тега. Без фильтра возвращаются все доступные записи."
+        }
+      ],
       "result": {
         "name": "result",
         "schema": {
@@ -359,7 +405,8 @@
         {
           "$ref": "#/components/errors/Failed"
         }
-      ]
+      ],
+      "description": "Восстанавливает сохранённую системную инструкцию при повторном открытии агента."
     },
     {
       "name": "agent_pause",
@@ -563,7 +610,16 @@
       "name": "history_sessions",
       "summary": "Список доступных сессий от недавно обновлённых к старым.",
       "paramStructure": "by-name",
-      "params": [],
+      "params": [
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/AgentLabel"
+          },
+          "required": false,
+          "description": "Точное совпадение тега. Без фильтра возвращаются все доступные записи."
+        }
+      ],
       "result": {
         "name": "result",
         "schema": {
@@ -980,6 +1036,19 @@
           },
           "model": {
             "$ref": "#/components/schemas/ModelSelection"
+          },
+          "name": {
+            "$ref": "#/components/schemas/AgentLabel"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/AgentLabel"
+          },
+          "tool_tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000]+$"
+            }
           }
         },
         "required": [
@@ -987,7 +1056,10 @@
           "sessionId",
           "cwd",
           "status",
-          "model"
+          "model",
+          "name",
+          "tag",
+          "tool_tags"
         ],
         "additionalProperties": false
       },
@@ -1034,6 +1106,19 @@
           },
           "model": {
             "$ref": "#/components/schemas/ModelSelection"
+          },
+          "name": {
+            "$ref": "#/components/schemas/AgentLabel"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/AgentLabel"
+          },
+          "tool_tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?=[\\s\\S]*\\S)[^\\u0000]+$"
+            }
           }
         },
         "required": [
@@ -1041,7 +1126,10 @@
           "title",
           "cwd",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "name",
+          "tag",
+          "tool_tags"
         ],
         "additionalProperties": false
       },
@@ -1314,6 +1402,12 @@
             "additionalProperties": false
           }
         ]
+      },
+      "AgentLabel": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(?!\\s)(?!.*[.\\s]$)[^<>:\"/\\\\|?*\\u0000-\\u001f]+$",
+        "description": "Одно допустимое имя каталога, до 255 байт UTF-8. Зарезервированные имена Windows запрещены."
       }
     },
     "errors": {

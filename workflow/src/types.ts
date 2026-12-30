@@ -9,5 +9,6 @@ export interface WorkflowContext
 
 export interface Workflow
 {
+    readonly name: string;
     run(ctx: WorkflowContext): Promise<unknown>;
 }

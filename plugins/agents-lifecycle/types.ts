@@ -8,6 +8,9 @@ export interface ModelSelection
 
 export interface AgentInfo
 {
+    name: string;
+    tag: string;
+    tool_tags: string[];
     agentId: string;
     sessionId: string;
     cwd: string;
@@ -17,8 +20,12 @@ export interface AgentInfo
 
 export interface CreateAgentRequest
 {
+    name?: string;
+    tag?: string;
+    tool_tags?: string[];
     cwd: string;
     model?: ModelSelection;
+    systemPrompt?: string;
 }
 
 export type CreateAgentResponse = AgentInfo;

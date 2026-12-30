@@ -13,7 +13,7 @@ export async function history_step_get(
     const sessionId = validateSessionId(input.sessionId, "sessionId");
     const stepId = validateString(input.stepId, "stepId");
 
-    if (ctx.sessionOwnership.get(sessionId) !== "standalone")
+    if (!ctx.sessionMetadata.has(sessionId))
         throw new Error(`Session not found: ${sessionId}`);
 
     const step = await ctx.agentHistory.step(sessionId, stepId, signal);

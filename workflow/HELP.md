@@ -4,7 +4,9 @@
 
 ## Полный пример с двумя агентами Core
 
-Передай в контекст графа `workflow.core`. Каждый блок `AgentStep` создаёт своего агента без начального сообщения. В `agents.run` он передаёт задание и текст одним JSON-объектом. Core добавляет его в ход как пользовательское сообщение. Схему результата модель получает через параметр `value` инструмента `complete_turn`. После завершения хода блок передаёт проверенную строку следующему блоку.
+Укажи название сценария в поле `name` экспортируемого объекта. Используй буквы, цифры, дефис или подчёркивание. Все агенты одного запуска автоматически получают общий тег, например `workflow-example-001`. Каждому агенту укажи своё имя в `agents.create`. Поле `toolTags` задаёт начальные метки инструментов.
+
+Передай в контекст графа `workflow.core`. Каждый блок `AgentStep` создаёт своего агента без начального сообщения. Роль задаётся через `systemPrompt` при создании. В `agents.run` блок передаёт тему или черновик как пользовательское сообщение. Схему результата модель получает через параметр `value` инструмента `complete_turn`. После завершения хода блок передаёт проверенную строку следующему блоку.
 
 Агенты работают в разных сессиях. Редактор получает черновик через связь графа. В `finally` блок освобождает агента, сохраняя историю в Core.
 
@@ -20,24 +22,31 @@ interface Context
 
 class AgentStep extends Block<Context, string, { output: string }>
 {
-    private readonly task: string;
+    private readonly name: string;
+    private readonly systemPrompt: string;
 
-    constructor(task: string)
+    constructor(name: string, systemPrompt: string)
     {
         super(["output"]);
-        this.task = task;
+        this.name = name;
+        this.systemPrompt = systemPrompt;
     }
 
     public async handle(ctx: Context, text: string)
     {
         const { agents } = ctx.core;
-        const { agentId } = await agents.create({ cwd: process.cwd() });
+        const { agentId } = await agents.create({
+            cwd: process.cwd(),
+            name: this.name,
+            toolTags: [],
+            systemPrompt: this.systemPrompt
+        });
 
         try
         {
             const result = await agents.run({
                 agentId,
-                input: { task: this.task, text },
+                input: text,
                 outputSchema: { type: "string" }
             });
 
@@ -58,12 +67,18 @@ class AgentStep extends Block<Context, string, { output: string }>
 }
 
 export default {
+    name: "example",
+
     async run(workflow)
     {
         const graph = new Graph<Context>({ core: workflow.core }, workflow.signal);
 
-        const writer = new AgentStep("Напиши короткий абзац на русском языке по теме из text.");
-        const reviewer = new AgentStep("Отредактируй черновик из text. Верни только итоговый абзац.");
+        const writer = 
+            new AgentStep("writer", "Ты автор. Напиши короткий абзац на русском языке по присланной теме.");
+
+        const reviewer = 
+            new AgentStep("editor", "Ты редактор. Отредактируй присланный черновик. Верни только итоговый абзац.");
+
         const finish = graph.sink<string>((ctx, text) =>
         {
             ctx.result = text;

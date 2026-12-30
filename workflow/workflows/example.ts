@@ -9,24 +9,31 @@ interface Context
 
 class AgentStep extends Block<Context, string, { output: string }>
 {
-    private readonly task: string;
+    private readonly name: string;
+    private readonly systemPrompt: string;
 
-    constructor(task: string)
+    constructor(name: string, systemPrompt: string)
     {
         super(["output"]);
-        this.task = task;
+        this.name = name;
+        this.systemPrompt = systemPrompt;
     }
 
     public async handle(ctx: Context, text: string)
     {
         const { agents } = ctx.core;
-        const { agentId } = await agents.create({ cwd: process.cwd() });
+        const { agentId } = await agents.create({
+            cwd: process.cwd(),
+            name: this.name,
+            toolTags: [],
+            systemPrompt: this.systemPrompt
+        });
 
         try
         {
             const result = await agents.run({
                 agentId,
-                input: { task: this.task, text },
+                input: text,
                 outputSchema: { type: "string" }
             });
 
@@ -47,15 +54,17 @@ class AgentStep extends Block<Context, string, { output: string }>
 }
 
 export default {
+    name: "example",
+
     async run(workflow)
     {
         const graph = new Graph<Context>({ core: workflow.core }, workflow.signal);
 
         const writer = 
-            new AgentStep("Напиши короткий абзац на русском языке по теме из text.");
+            new AgentStep("writer", "Ты автор. Напиши короткий абзац на русском языке по присланной теме.");
 
         const reviewer = 
-            new AgentStep("Отредактируй черновик из text. Верни только итоговый абзац.");
+            new AgentStep("editor", "Ты редактор. Отредактируй присланный черновик. Верни только итоговый абзац.");
 
         const finish = graph.sink<string>((ctx, text) =>
         {

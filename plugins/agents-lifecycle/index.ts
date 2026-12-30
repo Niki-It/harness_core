@@ -1,6 +1,8 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent, AgentHandle, AgentSetup } from "@deepseek-ai/dsh-agent";
-import type {} from "../session-ownership/index.ts";
+import { parseMetadata, segment } from "../session-metadata/index.ts";
+import type { SessionMetadata } from "../session-metadata/index.ts";
+import { sessionLogs } from "../session-metadata/logs.ts";
 import { createUserMessage, errorChain } from "@deepseek-ai/dsh-llm";
 import { SessionId } from "@deepseek-ai/dsh-session";
 import { randomUUID } from "node:crypto";
@@ -28,7 +30,7 @@ import type {
 } from "./types.ts";
 
 export const name = "agent-lifecycle";
-export const inject = ["agents", "sessionPersistence", "sessionOwnership"];
+export const inject = ["agents", "sessionPersistence", "sessionMetadata", "systemPrompt"];
 
 declare module "@deepseek-ai/cordis"
 {
@@ -47,7 +49,7 @@ declare module "@deepseek-ai/cordis"
 export interface AgentLifecycle
 {
     create(request: CreateAgentRequest | undefined, signal: AbortSignal): Promise<CreateAgentResponse>;
-    list(request: undefined, signal: AbortSignal): AgentInfo[];
+    list(request: { tag?: string } | undefined, signal: AbortSignal): AgentInfo[];
     get(request: AgentRequest, signal: AbortSignal): AgentInfo;
     send(request: SendAgentRequest, signal: AbortSignal): SendAgentResponse;
     dispose(request: AgentRequest, signal: AbortSignal): Promise<DisposeAgentResponse>;
@@ -61,6 +63,7 @@ export function apply(ctx: Context): void
         model: process.env.CORE_MODEL || "openai/gpt-6-luna"
     };
 
+    const logs = sessionLogs(ctx);
     const handles = new Map<SessionId, AgentHandle>();
     const operations = new Map<SessionId, Promise<unknown>>();
 
@@ -93,12 +96,15 @@ export function apply(ctx: Context): void
 
     function owns(agent: Agent): boolean
     {
-        return ctx.sessionOwnership.get(agent.id) === "standalone" &&
+        return ctx.sessionMetadata.has(agent.id) &&
             handles.get(agent.id)?.agent === agent;
     }
 
     function info(agent: Agent): AgentInfo
     {
+        const metadata = ctx.sessionMetadata.get(agent.id);
+        if (!metadata) throw new Error(`Missing metadata for agent ${agent.id}`);
+
         const model = agent.model.current();
         const cwd = agent.session.header.cwd;
 
@@ -113,6 +119,9 @@ export function apply(ctx: Context): void
         }
 
         return {
+            name: metadata.name,
+            tag: metadata.tag,
+            tool_tags: [...metadata.toolTags],
             agentId: agent.id,
             sessionId: agent.session.id,
             cwd,
@@ -163,6 +172,7 @@ export function apply(ctx: Context): void
     async function open(
         signal: AbortSignal,
         factory: (setup: AgentSetup, signal: AbortSignal) => Promise<AgentHandle>,
+        metadata: SessionMetadata,
         selection?: ModelSelection
     ): Promise<AgentInfo>
     {
@@ -172,15 +182,31 @@ export function apply(ctx: Context): void
         try
         {
             check(signal);
-            handle = await factory((_agentCtx, nativeAgent) =>
+            handle = await factory((agentCtx, nativeAgent) =>
             {
                 agent = nativeAgent;
                 opening.set(nativeAgent, []);
+
+                const { systemPrompt } = metadata;
+                if (systemPrompt !== undefined)
+                {
+                    agentCtx.systemPrompt.section({
+                        name: "agent-lifecycle:system-prompt",
+                        order: agentCtx.systemPrompt.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX") + 1,
+                        text: systemPrompt,
+                        interpolate: false
+                    });
+                }
 
                 // Options alone are not persisted until a model request is made.
                 if (selection)
                 {
                     nativeAgent.model.select(selection);
+
+                    // Publish metadata only after setup succeeds, before agent/created.
+                    return {
+                        commit: () => ctx.sessionMetadata.create(nativeAgent.id, metadata)
+                    };
                 }
             }, AbortSignal.any([signal, lifetime.signal]));
 
@@ -226,7 +252,13 @@ export function apply(ctx: Context): void
 
     async function agent_create(request: unknown, signal: AbortSignal): Promise<CreateAgentResponse>
     {
-        const input = validateObject(request, "cwd", "model");
+        const input = validateObject(request, "cwd", "model", "systemPrompt", "name", "tag", "tool_tags");
+        const metadata = parseMetadata({
+            name: input.name,
+            tag: input.tag,
+            toolTags: input.tool_tags,
+            systemPrompt: input.systemPrompt
+        });
         const cwd = resolve(validateString(input.cwd, "cwd"));
 
         const model = input.model === undefined
@@ -247,7 +279,6 @@ export function apply(ctx: Context): void
 
         check(signal);
         const id = SessionId(randomUUID());
-        ctx.sessionOwnership.set(id, "standalone");
 
         return run(id, () => open(signal, (setup, creationSignal) => ctx.agents.create({
             sessionId: id,
@@ -255,18 +286,16 @@ export function apply(ctx: Context): void
             agentOptions: selection,
             setup,
             signal: creationSignal
-        }), selection));
+        }), metadata, selection));
     }
 
     function agent_list(request: unknown, signal: AbortSignal): AgentInfo[]
     {
-        if (request !== undefined && request !== null)
-        {
-            validateObject(request);
-        }
-
+        const input = validateObject(request ?? {}, "tag");
+        const tag = input.tag === undefined ? undefined : segment(input.tag, "tag");
         check(signal);
-        return ctx.agents.list().filter(owns).map(info);
+
+        return ctx.agents.list().filter(owns).map(info).filter(agent => tag === undefined || agent.tag === tag);
     }
 
     function agent_get(request: unknown, signal: AbortSignal): AgentInfo
@@ -334,6 +363,7 @@ export function apply(ctx: Context): void
             }
 
             handles.delete(id);
+            await logs.update(id, false);
             status({ type: "disposed", agentId: id });
             return { disposed: true };
         });
@@ -343,7 +373,8 @@ export function apply(ctx: Context): void
     {
         const input = validateObject(request, "sessionId");
         const id = validateSessionId(input.sessionId, "sessionId");
-        if (ctx.sessionOwnership.get(id) !== "standalone")
+        const metadata = ctx.sessionMetadata.get(id);
+        if (!metadata)
             throw new Error(`Session not found: ${id}`);
 
         // Concurrent restores wait for the owner, not for a second native resume.
@@ -367,12 +398,16 @@ export function apply(ctx: Context): void
             agentOptions: defaultModel,
             setup,
             signal: creationSignal
-        })));
+        }), metadata));
     }
 
     ctx.on("agent/status", ({ agent, status: state }) =>
     {
-        publish(agent, () => status({ type: state, agentId: agent.id }));
+        publish(agent, () =>
+        {
+            if (state === "idle") void logs.update(agent.id);
+            status({ type: state, agentId: agent.id });
+        });
     });
 
     ctx.on("agent/error", ({ agent, error }) =>
@@ -397,9 +432,10 @@ export function apply(ctx: Context): void
 
     ctx.on("agent/disposed", ({ agent }) =>
     {
-        if (!owns(agent) || operations.has(agent.id)) return;
+        if (lifetime.signal.aborted || !owns(agent) || operations.has(agent.id)) return;
 
         handles.delete(agent.id);
+        void logs.update(agent.id);
         status({ type: "disposed", agentId: agent.id });
     });
 
@@ -408,7 +444,12 @@ export function apply(ctx: Context): void
         lifetime.abort();
         await Promise.allSettled(operations.values());
 
-        const results = await Promise.allSettled([...handles.values()].map(handle => handle.dispose()));
+        const results = await Promise.allSettled([...handles.values()].map(async handle =>
+        {
+            await handle.dispose();
+            await logs.update(handle.agent.id, false);
+        }));
+        await logs.drain();
 
         handles.clear();
         opening.clear();

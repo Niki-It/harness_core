@@ -1,6 +1,6 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent, PreStepDecision } from "@deepseek-ai/dsh-agent";
-import type {} from "../session-ownership/index.ts";
+import type {} from "../session-metadata/index.ts";
 import { validateObject, validateSessionId } from "../../utils/validation.ts";
 import type {
     AgentControlInfo,
@@ -10,7 +10,7 @@ import { createExecutionGate } from "./execution-gate.ts";
 import type { ExecutionGate } from "./execution-gate.ts";
 
 export const name = "agent-control";
-export const inject = ["agents", "sessionOwnership"];
+export const inject = ["agents", "sessionMetadata"];
 
 declare module "@deepseek-ai/cordis"
 {
@@ -47,7 +47,7 @@ export function apply(ctx: Context): void
 
     function publish(data: AgentControlInfo): void
     {
-        if (closed || ctx.sessionOwnership.get(data.agentId) !== "standalone") return;
+        if (closed || !ctx.sessionMetadata.has(data.agentId)) return;
 
         try
         {
@@ -84,7 +84,7 @@ export function apply(ctx: Context): void
         if (closed) throw new Error("Agent Control is disposed");
 
         const agent = ctx.agents.get(id);
-        if (!agent || ctx.sessionOwnership.get(id) !== "standalone")
+        if (!agent || !ctx.sessionMetadata.has(id))
             throw new Error(`Agent not found: ${id}`);
 
         return agent;
@@ -147,7 +147,7 @@ export function apply(ctx: Context): void
 
     ctx.on("agent/created", ({ agent }) =>
     {
-        if (ctx.sessionOwnership.get(agent.id) === "standalone") gateFor(agent);
+        if (ctx.sessionMetadata.has(agent.id)) gateFor(agent);
         return undefined;
     });
 

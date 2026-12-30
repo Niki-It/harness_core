@@ -23,12 +23,12 @@ CORE_TITLE_MODEL=
 
 | Команда | Параметры | Результат |
 | --- | --- | --- |
-| `history_sessions` | нет | `SessionInfo[]` |
+| `history_sessions` | `{ tag? }` | `SessionInfo[]` |
 | `history_messages` | `{ sessionId }` | `HistoryMessage[]` |
 | `history_steps` | `{ sessionId }` | `StepInfo[]` |
 | `history_step_get` | `{ sessionId, stepId }` | `StepDetails` |
 
-- `SessionInfo`: `sessionId`, `title`, `cwd`, `createdAt`, `updatedAt`, необязательный `model: { provider, model }`. Модель — сохранённый нативный выбор для следующего запроса (если его нет, последний использованный маршрут); при отсутствии данных поле не возвращается. Список отсортирован по последней активности (убывание).
+- `SessionInfo`: `name`, `tag`, `tool_tags`, `sessionId`, `title`, `cwd`, `createdAt`, `updatedAt`, необязательный `model: { provider, model }`. Модель — сохранённый нативный выбор для следующего запроса (если его нет, последний использованный маршрут); при отсутствии данных поле не возвращается. Список отсортирован по последней активности (убывание).
 - `HistoryMessage`: `messageId`, `role`, `content`, `timestamp`. Только сформированные текстовые сообщения пользователя и ассистента в хронологическом порядке; без reasoning и технических событий.
 - `StepInfo`: `sessionId`, `turnId`, `stepId`, `description`, `status`, `toolCount`, `tools: ToolInfo[]`, `startedAt`, необязательный `finishedAt`. Идентификатор Step — `turn:step` в рамках Session ID. Статусы: `running`, `completed`, `cancelled`, `failed`.
 - `ToolInfo`: компактная запись `{ callId, name, status }`. `toolCount` равен `tools.length`; несколько вызовов одного инструмента различаются по `callId`.

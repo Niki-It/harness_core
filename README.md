@@ -31,17 +31,25 @@ Ctrl+C завершает Core. Клиентам требуется TCP-подк
 
 | Метод | Параметры | Результат |
 |---|---|---|
-| `agent_create` | `{ cwd, model?: { provider, model } }` | `AgentInfo` |
-| `agent_list` | нет | `AgentInfo[]` |
+| `agent_create` | `{ cwd, name?, tag?, tool_tags?, model?: { provider, model }, systemPrompt?: string }` | `AgentInfo` |
+| `agent_list` | `{ tag? }` | `AgentInfo[]` |
 | `agent_get` | `{ agentId }` | `AgentInfo` |
 | `agent_send` | `{ agentId, prompt }` | `{ accepted: true }` |
 | `agent_run` | `{ agentId, input, outputSchema }` | Проверенное значение из `complete_turn` после завершения хода |
 | `agent_dispose` | `{ agentId }` | `{ disposed: true }` |
 | `agent_restore` | `{ sessionId }` | `AgentInfo` |
 
-`AgentInfo` содержит `agentId`, `sessionId`, `cwd`, `status` (`idle` / `running`) и `model` (`provider`, `model`). Список и состояние читаются из нативного реестра, только для агентов, которыми владеет плагин. Относительный `cwd` разрешается относительно Core cwd, директория должна существовать. Выбор модели записывается штатным `agent.model.select()` ещё при создании, чтобы пережить восстановление даже без первого промпта. Доступность модели у провайдера фактически проверяется нативным runtime при исполнении.
+`AgentInfo` содержит `name`, `tag`, `tool_tags`, `agentId`, `sessionId`, `cwd`, `status` (`idle` / `running`) и `model` (`provider`, `model`). Список и состояние читаются из нативного реестра, только для агентов, которыми владеет плагин. Относительный `cwd` разрешается относительно Core cwd, директория должна существовать. Выбор модели записывается штатным `agent.model.select()` ещё при создании, чтобы пережить восстановление даже без первого промпта. Доступность модели у провайдера фактически проверяется нативным runtime при исполнении.
 
 `agent_send` передаёт сообщение в нативную очередь и не ждёт Turn. После принятия отключение клиента не отменяет работу. `agent_dispose` запрещён при `running`; штатный disposer закрывает агент и сохраняет сессию. `agent_restore` не создаёт дубликат живого агента, а конкурентные вызовы одной сессии ожидают завершения операции по этой сессии. Сессии старого демонстрационного плагина без записанного выбора модели используют конфигурацию Core как запасной вариант.
+
+## Группировка сессий
+
+Для одиночного агента пример параметров `agent_create` — `{"cwd":".","tag":"standalone","name":"writer","tool_tags":[]}`. Если поля группы и имени опущены, используются standalone и agent. Метки инструментов пока только сохраняются. Методы `agent_list` (живые агенты) и `history_sessions` (включая освобождённых) принимают необязательный точный фильтр `{"tag":"workflow-example-001"}`.
+
+Встроенный Workflow берёт имя из поля `name` в экспорте сценария. Для каждого запуска Runner резервирует уникальный тег через пустой файл `.dsh/workflow-runs/workflow-<name>-<номер>`. Сохраняйте эти файлы, чтобы номера не повторялись после очистки копий. Для собственных тегов оставьте префикс `workflow-` за Runner.
+
+После перехода в idle и при штатном освобождении Core сохраняет копию текущего журнала в `.dsh/agents/<tag>/<name>/<sessionId>/`. Копия может отставать от активной сессии. Ошибка копирования попадает в журнал Core. История и восстановление используют оригиналы. Копии содержат те же данные, что и оригиналы, включая сообщения и инструкции.
 
 ## События
 
@@ -90,7 +98,7 @@ finally { Remove-Item .agent-lifecycle-check.mjs }
 
 ```json
 {"method":"agent_list"}
-{"method":"agent_create","params":{}}
+{"method":"agent_create","params":{"cwd":".","systemPrompt":"Ты редактор."}}
 {"method":"agent_create","params":{"cwd":".","model":{"provider":"polza","model":"openai/gpt-6-luna"}}}
 {"method":"agent_get","params":{"agentId":"A"}}
 {"method":"agent_send","params":{"agentId":"A","prompt":"Запомни слово берёза и ответь OK"}}
@@ -149,7 +157,7 @@ npm start
 
 | Метод | Параметры | Ответ |
 |---|---|---|
-| `history_sessions` | без параметров | `SessionInfo[]` |
+| `history_sessions` | `{ tag? }` | `SessionInfo[]` |
 | `history_messages` | `{ sessionId }` | `HistoryMessage[]` |
 | `history_steps` | `{ sessionId }` | `StepInfo[]` |
 | `history_step_get` | `{ sessionId, stepId }` | `StepDetails` |

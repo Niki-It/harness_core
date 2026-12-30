@@ -7,9 +7,13 @@ import { validateObject } from "../../utils/validation.ts";
 import type { SessionInfo } from "./types.ts";
 import { readStoredSession } from "./session.ts";
 
+import { segment } from "../session-metadata/index.ts";
+
+type Summary = Omit<SessionInfo, "name" | "tag" | "tool_tags">;
+
 const keys = ["title", "historyCatalog"] as const;
 
-function info(header: SessionHeader, snapshot: ProjectionSnapshot): SessionInfo
+function info(header: SessionHeader, snapshot: ProjectionSnapshot): Summary
 {
     const metadata = snapshot.values.historyCatalog;
 
@@ -28,7 +32,7 @@ async function summarize(
     id: SessionId,
     stored: SessionPersistenceSnapshot | undefined,
     signal: AbortSignal
-): Promise<SessionInfo>
+): Promise<Summary>
 {
     const live = ctx.sessions.get(id);
     if (live) return info(live.header, ctx.sessionProjections.snapshot(live, keys));
@@ -58,7 +62,8 @@ async function summarize(
 
 export async function history_sessions(ctx: Context, request: unknown, signal: AbortSignal): Promise<SessionInfo[]>
 {
-    if (request !== undefined && request !== null) validateObject(request);
+    const input = validateObject(request ?? {}, "tag");
+    const tag = input.tag === undefined ? undefined : segment(input.tag, "tag");
     signal.throwIfAborted();
 
     const stored = new Map((await ctx.sessionPersistence.list({ signal })).map(item => [item.header.id, item]));
@@ -69,8 +74,15 @@ export async function history_sessions(ctx: Context, request: unknown, signal: A
     for (const id of ids)
     {
         signal.throwIfAborted();
-        if (ctx.sessionOwnership.get(id) !== "standalone") continue;
-        result.push(await summarize(ctx, id, stored.get(id), signal));
+        const record = ctx.sessionMetadata.get(id);
+        if (!record || (tag !== undefined && tag !== record.tag)) continue;
+
+        result.push({
+            ...await summarize(ctx, id, stored.get(id), signal),
+            name: record.name,
+            tag: record.tag,
+            tool_tags: [...record.toolTags]
+        });
     }
 
     signal.throwIfAborted();

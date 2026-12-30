@@ -1,6 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { typecheck, workflowPath } from "./typecheck.ts";
 import { CoreClient } from "./rpc/client.ts";
+import { reserveRunTag } from "./run-tag.ts";
 import { createCore } from "./core.ts";
 import type { Workflow } from "./types.ts";
 
@@ -25,8 +26,12 @@ async function main(): Promise<void>
 
     try
     {
-        const result = 
-            await workflow.run({ args, core: createCore(rpc), signal: controller.signal });
+        const tag = await reserveRunTag(workflow.name);
+        const result = await workflow.run({
+            args,
+            core: createCore(rpc, tag),
+            signal: controller.signal
+        });
         controller.signal.throwIfAborted();
 
         if (result !== undefined) console.log(result);
