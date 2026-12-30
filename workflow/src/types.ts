@@ -3,7 +3,7 @@ import type { Core } from "./core.ts";
 export interface WorkflowContext
 {
     readonly core: Core;
-    readonly args: readonly string[];
+    readonly settings: Readonly<Record<string, unknown>>;
     readonly signal: AbortSignal;
 }
 

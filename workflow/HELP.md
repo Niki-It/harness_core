@@ -4,11 +4,11 @@
 
 ## Полный пример с двумя агентами Core
 
-Укажи название сценария в поле `name` экспортируемого объекта. Используй буквы, цифры, дефис или подчёркивание. Все агенты одного запуска автоматически получают общий тег, например `workflow-example-001`. Каждому агенту укажи своё имя в `agents.create`. Поле `toolTags` задаёт начальные метки инструментов.
+Укажи имя сценария в `name`. Входные параметры доступны через `workflow.settings`. В примере `topic` задаёт тему статьи. Все агенты получают тег текущего запуска через `workflow.core`.
 
-Передай в контекст графа `workflow.core`. Каждый блок `AgentStep` создаёт своего агента без начального сообщения. Роль задаётся через `systemPrompt` при создании. В `agents.run` блок передаёт тему или черновик как пользовательское сообщение. Схему результата модель получает через параметр `value` инструмента `complete_turn`. После завершения хода блок передаёт проверенную строку следующему блоку.
+Каждый блок AgentStep создаёт агента со своей ролью в `systemPrompt` и передаёт ему текст через `agents.run`. Core добавляет текст как пользовательское сообщение. Схема результата задана в параметре `value` инструмента `complete_turn`. Проверенная строка поступает на выход блока. В `finally` блок освобождает агента.
 
-Агенты работают в разных сессиях. Редактор получает черновик через связь графа. В `finally` блок освобождает агента, сохраняя историю в Core.
+Для записей о ходе работы используй обычный `console.log`, `info`, `warn`, `error` или `debug`. Сообщения и результат сценария попадают в журнал. Не выводи секреты.
 
 ```ts
 import { Block, Graph, link } from "../src/primitives/index.ts";
@@ -35,6 +35,7 @@ class AgentStep extends Block<Context, string, { output: string }>
     public async handle(ctx: Context, text: string)
     {
         const { agents } = ctx.core;
+        console.info("Создание агента %s", this.name);
         const { agentId } = await agents.create({
             cwd: process.cwd(),
             name: this.name,
@@ -87,7 +88,10 @@ export default {
         link(writer.outputs.output, reviewer.input);
         link(reviewer.outputs.output, finish.input);
 
-        const topic = workflow.args[0] ?? "Как работает граф";
+        const topic = workflow.settings.topic ?? "Как работает граф";
+        if (typeof topic !== "string" || !topic.trim())
+            throw new Error("Expected a non-empty topic");
+
         await graph.run(writer.input, topic);
 
         return graph.context.result;

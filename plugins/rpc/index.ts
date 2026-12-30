@@ -4,20 +4,25 @@ import { bindAgentLifecycle } from "./agents-lifecycle.ts";
 import { bindAgentExecution } from "./agent-execution.ts";
 import { bindAgentControl } from "./agent-control.ts";
 import { bindAgentHistory } from "./agent-history.ts";
+import { bindWorkflowStorage } from "./workflow-storage.ts";
 
 export type { RpcHandler, RpcService } from "./server.ts";
 
 export const name = "rpc";
-export const inject = ["agents", "agentExecution", "agentLifecycle", "agentControl", "agentHistory"];
 
 export async function apply(ctx: Context): Promise<void>
 {
     const rpc = await startServer(ctx);
 
-    bindAgentLifecycle(ctx, rpc);
-    bindAgentExecution(ctx, rpc);
-    bindAgentControl(ctx, rpc);
-    bindAgentHistory(ctx, rpc);
+    // Each adapter owns its registrations for the lifetime of its dependencies.
+    ctx.inject(["agentLifecycle"], child => bindAgentLifecycle(child, rpc));
+    ctx.inject(["agentControl"], child => bindAgentControl(child, rpc));
+    ctx.inject(["agentHistory"], child => bindAgentHistory(child, rpc));
+    
+    ctx.inject(["agents", "agentLifecycle", "agentExecution"], 
+        child => bindAgentExecution(child, rpc));
+
+    ctx.inject(["workflowStorage"], child => bindWorkflowStorage(child, rpc));
 
     ctx.provide("rpc", rpc);
 }

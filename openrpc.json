@@ -3,7 +3,7 @@
   "info": {
     "title": "DSH Core",
     "version": "0.1.0",
-    "description": "JSON-RPC 2.0 поверх TCP. Каждое сообщение состоит из заголовка Content-Length: N\\r\\n\\r\\n и N байт JSON в UTF-8. Первый запрос — rpc/authenticate. Параметры передаются объектом. Для методов без аргументов можно опустить params. Уведомления с x-direction=server-to-client приходят всем авторизованным соединениям без id и не требуют ответа. Для отмены отправьте уведомление $/cancelRequest с params.id исходного запроса. Код -32601 означает неизвестный метод. В сообщении ошибки -32603 подставляются имя метода и причина."
+    "description": "JSON-RPC 2.0 поверх TCP. Каждое сообщение состоит из заголовка Content-Length: N\\r\\n\\r\\n и N байт JSON в UTF-8. Первый запрос — rpc/authenticate. Параметры передаются объектом. Для методов без аргументов можно опустить params. Уведомления с x-direction=server-to-client приходят всем авторизованным соединениям без id и не требуют ответа. Для отмены отправьте уведомление $/cancelRequest с params.id исходного запроса. Код -32601 означает неизвестный метод. В сообщении ошибки -32603 подставляются имя метода и причина. Прикладные методы и уведомления доступны только при подключении соответствующих сервисов. Для журналов требуется workflow-storage."
   },
   "servers": [
     {
@@ -753,6 +753,106 @@
       ]
     },
     {
+      "name": "workflow_log_append",
+      "summary": "Записать сообщение и получить его номер внутри тега.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowTag"
+          },
+          "required": true
+        },
+        {
+          "name": "level",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowLogLevel"
+          },
+          "required": true
+        },
+        {
+          "name": "message",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "seq"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
+      "name": "workflow_logs",
+      "summary": "Вернуть записи по возрастанию seq, строго после after. Без after возвращается весь журнал.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowTag"
+          },
+          "required": true
+        },
+        {
+          "name": "after",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "required": false
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowLogEntry"
+          }
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/Failed"
+        }
+      ]
+    },
+    {
       "name": "agent_status",
       "summary": "Изменение состояния, создание, освобождение или ошибка агента.",
       "paramStructure": "by-name",
@@ -981,6 +1081,52 @@
         },
         {
           "name": "title",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        }
+      ],
+      "x-direction": "server-to-client",
+      "x-notification": true
+    },
+    {
+      "name": "workflow_log",
+      "summary": "Новая запись журнала после сохранения.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowTag"
+          },
+          "required": true
+        },
+        {
+          "name": "seq",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "required": true
+        },
+        {
+          "name": "time",
+          "schema": {
+            "type": "integer",
+            "description": "Время записи в Core, миллисекунды Unix."
+          },
+          "required": true
+        },
+        {
+          "name": "level",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowLogLevel"
+          },
+          "required": true
+        },
+        {
+          "name": "message",
           "schema": {
             "type": "string"
           },
@@ -1408,6 +1554,50 @@
         "minLength": 1,
         "pattern": "^(?!\\s)(?!.*[.\\s]$)[^<>:\"/\\\\|?*\\u0000-\\u001f]+$",
         "description": "Одно допустимое имя каталога, до 255 байт UTF-8. Зарезервированные имена Windows запрещены."
+      },
+      "WorkflowTag": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Буквы, цифры, дефис или подчёркивание. До 255 байт UTF-8. Зарезервированные имена Windows запрещены."
+      },
+      "WorkflowLogLevel": {
+        "type": "string",
+        "enum": [
+          "debug",
+          "info",
+          "warn",
+          "error"
+        ]
+      },
+      "WorkflowLogEntry": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/WorkflowTag"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "time": {
+            "type": "integer",
+            "description": "Время записи в Core, миллисекунды Unix."
+          },
+          "level": {
+            "$ref": "#/components/schemas/WorkflowLogLevel"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "seq",
+          "time",
+          "level",
+          "message"
+        ],
+        "additionalProperties": false
       }
     },
     "errors": {

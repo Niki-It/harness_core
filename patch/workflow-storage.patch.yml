@@ -1,0 +1,3 @@
+- insert:
+    - id: workflow-storage
+      name: '../plugins/workflow-storage/index.ts'

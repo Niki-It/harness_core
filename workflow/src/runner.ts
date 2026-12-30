@@ -1,24 +1,18 @@
 import { pathToFileURL } from "node:url";
-import { typecheck, workflowPath } from "./typecheck.ts";
-import { CoreClient } from "./rpc/client.ts";
-import { reserveRunTag } from "./run-tag.ts";
+import { readArguments } from "./arguments.ts";
 import { createCore } from "./core.ts";
+import { captureLogs } from "./logger.ts";
+import { CoreClient } from "./rpc/client.ts";
+import { typecheck, workflowPath } from "./typecheck.ts";
 import type { Workflow } from "./types.ts";
 
 async function main(): Promise<void>
 {
-    const [path, ...args] = process.argv.slice(2);
-    if (!path) throw new Error("Usage: npm start -- workflows/file.ts [args...]");
-
+    const { path, tag, settings } = readArguments(process.argv.slice(2));
     const file = workflowPath(path);
-    typecheck(file);
-
-    const { default: workflow } = await import(pathToFileURL(file).href) as { default: Workflow };
-    if (typeof workflow?.run !== "function")
-        throw new Error("Expected a default export with a run method");
-
     const controller = new AbortController();
     const rpc = new CoreClient(controller.signal);
+    const finishLogs = captureLogs(rpc, tag);
     const cancel = () => controller.abort();
 
     process.once("SIGINT", cancel);
@@ -26,9 +20,17 @@ async function main(): Promise<void>
 
     try
     {
-        const tag = await reserveRunTag(workflow.name);
+        typecheck(file);
+        const { default: workflow } = 
+            await import(pathToFileURL(file).href) as { default: Workflow };
+
+        if (typeof workflow?.run !== "function" || typeof workflow.name !== "string" 
+            || !workflow.name.trim())
+            throw new Error("Expected a workflow name and a run method");
+
+        controller.signal.throwIfAborted();
         const result = await workflow.run({
-            args,
+            settings,
             core: createCore(rpc, tag),
             signal: controller.signal
         });
@@ -38,11 +40,13 @@ async function main(): Promise<void>
     }
     catch (error)
     {
-        controller.abort();
-        throw error;
+        console.error(error instanceof Error ? error.message : error);
+        process.exitCode = 1;
     }
     finally
     {
+        await finishLogs();
+        controller.abort();
         rpc.close();
         process.off("SIGINT", cancel);
         process.off("SIGTERM", cancel);

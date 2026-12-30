@@ -22,6 +22,7 @@ class AgentStep extends Block<Context, string, { output: string }>
     public async handle(ctx: Context, text: string)
     {
         const { agents } = ctx.core;
+        console.info("Создание агента %s", this.name);
         const { agentId } = await agents.create({
             cwd: process.cwd(),
             name: this.name,
@@ -74,7 +75,10 @@ export default {
         link(writer.outputs.output, reviewer.input);
         link(reviewer.outputs.output, finish.input);
 
-        const topic = workflow.args[0] ?? "Как работает граф";
+        const topic = workflow.settings.topic ?? "Как работает граф";
+        if (typeof topic !== "string" || !topic.trim())
+            throw new Error("Expected a non-empty topic");
+
         await graph.run(writer.input, topic);
 
         return graph.context.result;

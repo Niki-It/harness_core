@@ -77,6 +77,7 @@ if (pwsh) patches.push(resolve(root, "patch/pwsh.patch.yml"));
 if (gdb) patches.push(resolve(root, "patch/gdb.patch.yml"));
 
 patches.push(resolve(root, "patch/agents.patch.yml"));
+patches.push(resolve(root, "patch/workflow-storage.patch.yml"));
 
 if (rpc) patches.push(resolve(root, "patch/rpc.patch.yml"));
 
