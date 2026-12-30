@@ -32,8 +32,11 @@ export function bindAgentExecution(ctx: Context, rpc: RpcService): void
 
         // Apply the same ownership and live handle checks as agent_get.
         ctx.agentLifecycle.get({ agentId }, signal);
+
         const agent = ctx.agents.get(agentId);
-        if (!agent) throw new Error(`Agent not found: ${agentId}`);
+
+        if (!agent)
+            throw new Error(`Agent not found: ${agentId}`);
 
         return ctx.agentExecution.run(agent, request.input, request.outputSchema, signal);
     }

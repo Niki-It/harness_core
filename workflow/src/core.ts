@@ -1,8 +1,8 @@
 import type { RpcClient } from "./rpc/client.ts";
 
-export type JsonValue = 
-    null 
-    | boolean | number | string | JsonValue[] 
+export type JsonValue =
+    null
+    | boolean | number | string | JsonValue[]
     | { [key: string]: JsonValue };
 
 export interface ModelSelection
@@ -63,7 +63,7 @@ function isAgentInfo(value: unknown): value is AgentReply
     return isRecord(value) &&
         typeof value.name === "string" &&
         typeof value.tag === "string" &&
-        Array.isArray(value.tool_tags) && value.tool_tags.every(item => typeof item === "string") 
+        Array.isArray(value.tool_tags) && value.tool_tags.every(item => typeof item === "string")
         &&
         typeof value.agentId === "string" && !!value.agentId.trim() &&
         typeof value.sessionId === "string" && !!value.sessionId.trim() &&
@@ -84,10 +84,11 @@ export function createCore(rpc: RpcClient, tag: string): Core
                     cwd, model, systemPrompt, name, tag, tool_tags: toolTags
                 });
 
-                if (!isAgentInfo(result)) 
+                if (!isAgentInfo(result))
                     throw new Error("Invalid agent_create response");
 
                 const { tool_tags, ...info } = result;
+
                 return { ...info, toolTags: tool_tags };
             },
 
@@ -97,7 +98,7 @@ export function createCore(rpc: RpcClient, tag: string): Core
                 const result = await rpc
                     .request("agent_run", { agentId, input, outputSchema });
 
-                if (result === undefined) 
+                if (result === undefined)
                     throw new Error("Missing agent_run result");
 
                 return result as JsonValue;
@@ -106,7 +107,7 @@ export function createCore(rpc: RpcClient, tag: string): Core
             async dispose({ agentId })
             {
                 const result = await rpc.request("agent_dispose", { agentId });
-                
+
                 if (!isRecord(result) || result.disposed !== true)
                     throw new Error("Invalid agent_dispose response");
 

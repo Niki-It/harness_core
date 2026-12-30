@@ -48,7 +48,10 @@ declare module "@deepseek-ai/cordis"
 
 export interface AgentLifecycle
 {
-    create(request: CreateAgentRequest | undefined, signal: AbortSignal): Promise<CreateAgentResponse>;
+    create(
+        request: CreateAgentRequest | undefined,
+        signal: AbortSignal
+    ): Promise<CreateAgentResponse>;
     list(request: { tag?: string } | undefined, signal: AbortSignal): AgentInfo[];
     get(request: AgentRequest, signal: AbortSignal): AgentInfo;
     send(request: SendAgentRequest, signal: AbortSignal): SendAgentResponse;
@@ -103,7 +106,9 @@ export function apply(ctx: Context): void
     function info(agent: Agent): AgentInfo
     {
         const metadata = ctx.sessionMetadata.get(agent.id);
-        if (!metadata) throw new Error(`Missing metadata for agent ${agent.id}`);
+
+        if (!metadata)
+            throw new Error(`Missing metadata for agent ${agent.id}`);
 
         const model = agent.model.current();
         const cwd = agent.session.header.cwd;
@@ -166,6 +171,7 @@ export function apply(ctx: Context): void
         });
 
         operations.set(id, pending);
+
         return pending;
     }
 
@@ -188,11 +194,14 @@ export function apply(ctx: Context): void
                 opening.set(nativeAgent, []);
 
                 const { systemPrompt } = metadata;
+
                 if (systemPrompt !== undefined)
                 {
                     agentCtx.systemPrompt.section({
                         name: "agent-lifecycle:system-prompt",
-                        order: agentCtx.systemPrompt.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX") + 1,
+                        order: agentCtx.systemPrompt.getSectionOrder(
+                            "DEPLOYMENT_PERSONA_PREFIX"
+                        ) + 1,
                         text: systemPrompt,
                         interpolate: false
                     });
@@ -238,7 +247,11 @@ export function apply(ctx: Context): void
                 catch (cleanupError)
                 {
                     report(cleanupError);
-                    throw new AggregateError([error, cleanupError], "Agent creation rollback failed");
+
+                    throw new AggregateError(
+                        [error, cleanupError],
+                        "Agent creation rollback failed"
+                    );
                 }
             }
 
@@ -246,13 +259,17 @@ export function apply(ctx: Context): void
         }
         finally
         {
-            if (agent) opening.delete(agent);
+            if (agent)
+                opening.delete(agent);
         }
     }
 
     async function agent_create(request: unknown, signal: AbortSignal): Promise<CreateAgentResponse>
     {
-        const input = validateObject(request, "cwd", "model", "systemPrompt", "name", "tag", "tool_tags");
+        const input = validateObject(
+            request,
+            "cwd", "model", "systemPrompt", "name", "tag", "tool_tags"
+        );
         const metadata = parseMetadata({
             name: input.name,
             tag: input.tag,
@@ -278,6 +295,7 @@ export function apply(ctx: Context): void
         }
 
         check(signal);
+
         const id = SessionId(randomUUID());
 
         return run(id, () => open(signal, (setup, creationSignal) => ctx.agents.create({
@@ -295,7 +313,10 @@ export function apply(ctx: Context): void
         const tag = input.tag === undefined ? undefined : segment(input.tag, "tag");
         check(signal);
 
-        return ctx.agents.list().filter(owns).map(info).filter(agent => tag === undefined || agent.tag === tag);
+        return ctx.agents.list()
+            .filter(owns)
+            .map(info)
+            .filter(agent => tag === undefined || agent.tag === tag);
     }
 
     function agent_get(request: unknown, signal: AbortSignal): AgentInfo
@@ -304,6 +325,7 @@ export function apply(ctx: Context): void
         const id = validateSessionId(input.agentId, "agentId");
 
         check(signal);
+
         return info(get(id));
     }
 
@@ -329,7 +351,10 @@ export function apply(ctx: Context): void
         return { accepted: true };
     }
 
-    async function agent_dispose(request: unknown, signal: AbortSignal): Promise<DisposeAgentResponse>
+    async function agent_dispose(
+        request: unknown,
+        signal: AbortSignal
+    ): Promise<DisposeAgentResponse>
     {
         const input = validateObject(request, "agentId");
         const id = validateSessionId(input.agentId, "agentId");
@@ -359,12 +384,14 @@ export function apply(ctx: Context): void
             }
             finally
             {
-                if (ctx.agents.get(id) !== agent) handles.delete(id);
+                if (ctx.agents.get(id) !== agent)
+                    handles.delete(id);
             }
 
             handles.delete(id);
             await logs.update(id, false);
             status({ type: "disposed", agentId: id });
+
             return { disposed: true };
         });
     }
@@ -374,6 +401,7 @@ export function apply(ctx: Context): void
         const input = validateObject(request, "sessionId");
         const id = validateSessionId(input.sessionId, "sessionId");
         const metadata = ctx.sessionMetadata.get(id);
+
         if (!metadata)
             throw new Error(`Session not found: ${id}`);
 
@@ -385,11 +413,14 @@ export function apply(ctx: Context): void
         }
 
         check(signal);
+
         const agent = ctx.agents.get(id);
 
         if (agent)
         {
-            if (!owns(agent)) throw new Error(`Session already has another live agent: ${id}`);
+            if (!owns(agent))
+                throw new Error(`Session already has another live agent: ${id}`);
+
             return info(agent);
         }
 
@@ -405,7 +436,9 @@ export function apply(ctx: Context): void
     {
         publish(agent, () =>
         {
-            if (state === "idle") void logs.update(agent.id);
+            if (state === "idle")
+                void logs.update(agent.id);
+
             status({ type: state, agentId: agent.id });
         });
     });
@@ -420,19 +453,24 @@ export function apply(ctx: Context): void
     {
         const agent = ctx.agents.get(session.id);
 
-        if (!agent || agent.session !== session) return;
+        if (!agent || agent.session !== session)
+            return;
 
-        if (event.seq < session.firstLiveSeq) return;
+        if (event.seq < session.firstLiveSeq)
+            return;
 
         const entry = readMessage(event);
-        if (!entry) return;
+
+        if (!entry)
+            return;
 
         publish(agent, () => message({ agentId: agent.id, sessionId: session.id, ...entry }));
     });
 
     ctx.on("agent/disposed", ({ agent }) =>
     {
-        if (lifetime.signal.aborted || !owns(agent) || operations.has(agent.id)) return;
+        if (lifetime.signal.aborted || !owns(agent) || operations.has(agent.id))
+            return;
 
         handles.delete(agent.id);
         void logs.update(agent.id);
@@ -456,7 +494,8 @@ export function apply(ctx: Context): void
 
         for (const result of results)
         {
-            if (result.status === "rejected") report(result.reason);
+            if (result.status === "rejected")
+                report(result.reason);
         }
     });
 

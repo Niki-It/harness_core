@@ -19,44 +19,54 @@ export const inject = ["web"];
 
 type SearchEngine = "google" | "yandex" | "bing";
 
-export interface Config {
+export interface Config
+{
     apiKeyEnv?: string;
     engine?: SearchEngine;
     pages?: number;
     timeoutMs?: number;
 }
 
-interface JsonSeoResponse {
+interface JsonSeoResponse
+{
     results: unknown[];
 }
 
-function normalizeSource(value: unknown): WebSearchSource | null {
-    if (typeof value !== "object" || value === null) {
+function normalizeSource(value: unknown): WebSearchSource | null
+{
+    if (typeof value !== "object" || value === null)
+    {
         return null;
     }
 
     const item = value as Record<string, unknown>;
 
-    if (typeof item.url !== "string") {
+    if (typeof item.url !== "string")
+    {
         return null;
     }
 
     let url: URL;
 
-    try {
+    try
+    {
         url = new URL(item.url);
-    } catch {
+    }
+    catch
+    {
         return null;
     }
 
     if (
         url.protocol !== "https:" &&
         url.protocol !== "http:"
-    ) {
+    )
+    {
         return null;
     }
 
-    if (url.username || url.password) {
+    if (url.username || url.password)
+    {
         return null;
     }
 
@@ -76,18 +86,21 @@ function normalizeSource(value: unknown): WebSearchSource | null {
 export function apply(
     ctx: Context,
     config: Config = {}
-): void {
+): void
+{
     const apiKeyEnv = config.apiKeyEnv ?? "JSONSEO_API_KEY";
     const engine = config.engine ?? "google";
     const pages = config.pages ?? 1;
     const timeoutMs = config.timeoutMs ?? 15000;
 
     // Validate configuration
-    if (!["google", "yandex", "bing"].includes(engine)) {
+    if (!["google", "yandex", "bing"].includes(engine))
+    {
         throw new Error("Unsupported JSON SEO search engine");
     }
 
-    if (!Number.isInteger(pages) || pages < 1 || pages > 20) {
+    if (!Number.isInteger(pages) || pages < 1 || pages > 20)
+    {
         throw new Error("JSON SEO pages must be between 1 and 20");
     }
 
@@ -95,11 +108,13 @@ export function apply(
         !Number.isInteger(timeoutMs) ||
         timeoutMs < 1 ||
         timeoutMs > 120000
-    ) {
+    )
+    {
         throw new Error("Invalid JSON SEO timeout");
     }
 
-    const getApiKey = (): string | undefined => {
+    const getApiKey = (): string | undefined =>
+    {
         return launchEnvironmentOf(ctx)
             .get(apiKeyEnv)
             ?.value.trim();
@@ -110,21 +125,25 @@ export function apply(
 
         title: `JSON SEO (${engine})`,
 
-        available(): boolean {
+        available(): boolean
+        {
             return true;
         },
 
-        async ready(): Promise<boolean> {
+        async ready(): Promise<boolean>
+        {
             return Boolean(getApiKey());
         },
 
         async search(
             request: WebSearchRequest,
             signal?: AbortSignal
-        ): Promise<WebSearchResult> {
+        ): Promise<WebSearchResult>
+        {
             const apiKey = getApiKey();
 
-            if (!apiKey) {
+            if (!apiKey)
+            {
                 throw new WebError(
                     `Missing environment variable: ${apiKeyEnv}`,
                     "WEB_PROVIDER_CREDENTIAL_MISSING"
@@ -133,7 +152,8 @@ export function apply(
 
             const query = request.query.trim();
 
-            if (!query) {
+            if (!query)
+            {
                 throw new WebError(
                     "Search query is empty",
                     "WEB_PROVIDER_ERROR"
@@ -169,7 +189,8 @@ export function apply(
 
             let data: unknown;
 
-            try {
+            try
+            {
                 // Execute HTTP request
                 const response = await fetch(url, {
                     method: "GET",
@@ -187,7 +208,8 @@ export function apply(
                     `headers received in ${elapsed()} ms`
                 );
 
-                if (!response.ok) {
+                if (!response.ok)
+                {
                     await response.body?.cancel();
 
                     throw new WebError(
@@ -203,8 +225,11 @@ export function apply(
                     `[JSONSEO] Response parsed in ${elapsed()} ms`
                 );
 
-            } catch (error) {
-                if (signal?.aborted) {
+            }
+            catch (error)
+            {
+                if (signal?.aborted)
+                {
                     console.error(
                         `[JSONSEO] Search aborted after ${elapsed()} ms`
                     );
@@ -215,7 +240,8 @@ export function apply(
                     );
                 }
 
-                if (timeoutSignal.aborted) {
+                if (timeoutSignal.aborted)
+                {
                     console.error(
                         `[JSONSEO] Request timed out after ${elapsed()} ms`
                     );
@@ -226,7 +252,8 @@ export function apply(
                     );
                 }
 
-                if (error instanceof WebError) {
+                if (error instanceof WebError)
+                {
                     throw error;
                 }
 
@@ -246,7 +273,8 @@ export function apply(
                 data === null ||
                 !("results" in data) ||
                 !Array.isArray(data.results)
-            ) {
+            )
+            {
                 throw new WebError(
                     "Invalid JSON SEO response: missing results array",
                     "WEB_PROVIDER_ERROR"

@@ -29,6 +29,9 @@ export function apply(ctx: Context): void
     const getTag = createAllocator(root, runs);
     const logs = createLogs(runs, entry => ctx.emit("workflow-storage/log", entry));
 
-    ctx.effect(() => async () => { await logs.drain(); });
+    ctx.effect(() => async () =>
+    {
+        await logs.drain();
+    });
     ctx.provide("workflowStorage", { getTag, appendLog: logs.appendLog, getLogs: logs.getLogs });
 }

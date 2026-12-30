@@ -100,7 +100,8 @@ export async function startServer(ctx: Context): Promise<RpcService>
 
             return () =>
             {
-                if (handlers.get(method) !== entry) return;
+                if (handlers.get(method) !== entry)
+                    return;
 
                 handlers.delete(method);
                 entry.lifetime.abort();
@@ -136,7 +137,9 @@ export async function startServer(ctx: Context): Promise<RpcService>
 
         function close(): void
         {
-            if (closed) return;
+            if (closed)
+                return;
+
             closed = true;
 
             clearTimeout(authTimer);
@@ -190,7 +193,8 @@ export async function startServer(ctx: Context): Promise<RpcService>
                 request.abort();
             });
 
-            if (cancellation.isCancellationRequested) request.abort();
+            if (cancellation.isCancellationRequested)
+                request.abort();
 
             const signal = AbortSignal.any([
                 request.signal,
@@ -201,6 +205,7 @@ export async function startServer(ctx: Context): Promise<RpcService>
             try
             {
                 signal.throwIfAborted();
+
                 const result = await entry.handler(params, signal);
                 signal.throwIfAborted();
 
@@ -240,14 +245,17 @@ export async function startServer(ctx: Context): Promise<RpcService>
             socket.destroy();
         }
 
-        if (!server.listening) return;
+        if (!server.listening)
+            return;
 
         await new Promise<void>((resolve, reject) =>
         {
             server.close(error =>
             {
-                if (error) reject(error);
-                else resolve();
+                if (error)
+                    reject(error);
+                else
+                    resolve();
             });
         });
     });
@@ -266,5 +274,6 @@ export async function startServer(ctx: Context): Promise<RpcService>
     });
 
     ctx.logger.info(`[RPC] Listening: ${endpoint.host}:${endpoint.port}`);
+
     return rpc;
 }

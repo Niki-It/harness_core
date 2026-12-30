@@ -26,6 +26,7 @@ export class CoreClient implements RpcClient
     public async request(method: string, params?: Record<string, unknown>): Promise<unknown>
     {
         this.signal.throwIfAborted();
+
         if (this.closed)
             throw new Error("Core RPC client is closed");
 
@@ -41,11 +42,13 @@ export class CoreClient implements RpcClient
     private async connect(): Promise<MessageConnection>
     {
         const token = process.env.CORE_TOKEN;
+
         if (!token || token.length < 24)
             throw new Error("CORE_TOKEN is required (at least 24 characters)");
 
         const value = process.env.CORE_RPC_PORT?.trim() || "7410";
         const port = Number(value);
+
         if (!/^\d+$/.test(value) || port < 1 || port > 65535)
             throw new Error("CORE_RPC_PORT must be an integer from 1 to 65535");
 
@@ -75,6 +78,7 @@ export class CoreClient implements RpcClient
         catch (error)
         {
             this.close();
+
             throw error;
         }
     }
@@ -83,6 +87,7 @@ export class CoreClient implements RpcClient
     {
         if (this.closed)
             return;
+
         this.closed = true;
         this.signal.removeEventListener("abort", this.close);
         this.connection?.dispose();

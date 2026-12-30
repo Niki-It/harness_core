@@ -35,7 +35,9 @@ async function summarize(
 ): Promise<Summary>
 {
     const live = ctx.sessions.get(id);
-    if (live) return info(live.header, ctx.sessionProjections.snapshot(live, keys));
+
+    if (live)
+        return info(live.header, ctx.sessionProjections.snapshot(live, keys));
 
     if (stored)
     {
@@ -51,8 +53,11 @@ async function summarize(
 
     const snapshot = await readStoredSession(ctx, id, signal);
     signal.throwIfAborted();
+
     const current = ctx.sessions.get(id);
-    if (current) return info(current.header, ctx.sessionProjections.snapshot(current, keys));
+
+    if (current)
+        return info(current.header, ctx.sessionProjections.snapshot(current, keys));
 
     // Fill the native durable cache only from the actual stored log.
     return info(snapshot.header, ctx.sessionProjectionCache.coldSnapshot(
@@ -60,22 +65,34 @@ async function summarize(
     ));
 }
 
-export async function history_sessions(ctx: Context, request: unknown, signal: AbortSignal): Promise<SessionInfo[]>
+export async function history_sessions(
+    ctx: Context,
+    request: unknown,
+    signal: AbortSignal
+): Promise<SessionInfo[]>
 {
     const input = validateObject(request ?? {}, "tag");
     const tag = input.tag === undefined ? undefined : segment(input.tag, "tag");
     signal.throwIfAborted();
 
-    const stored = new Map((await ctx.sessionPersistence.list({ signal })).map(item => [item.header.id, item]));
+    const stored = new Map(
+        (await ctx.sessionPersistence.list({ signal })).map(item => [item.header.id, item])
+    );
     const ids = new Set(stored.keys());
-    for (const session of ctx.sessions.list()) ids.add(session.id);
+
+    for (const session of ctx.sessions.list())
+        ids.add(session.id);
 
     const result: SessionInfo[] = [];
+
     for (const id of ids)
     {
         signal.throwIfAborted();
+
         const record = ctx.sessionMetadata.get(id);
-        if (!record || (tag !== undefined && tag !== record.tag)) continue;
+
+        if (!record || (tag !== undefined && tag !== record.tag))
+            continue;
 
         result.push({
             ...await summarize(ctx, id, stored.get(id), signal),
@@ -86,5 +103,7 @@ export async function history_sessions(ctx: Context, request: unknown, signal: A
     }
 
     signal.throwIfAborted();
-    return result.sort((a, b) => b.updatedAt - a.updatedAt || a.sessionId.localeCompare(b.sessionId));
+
+    return result.sort((a, b) =>
+        b.updatedAt - a.updatedAt || a.sessionId.localeCompare(b.sessionId));
 }

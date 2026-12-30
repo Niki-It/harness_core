@@ -8,7 +8,9 @@ const cwd = resolve(process.env.CORE_CWD || process.cwd());
 const provider = process.env.CORE_PROVIDER || "polza";
 const model = process.env.CORE_MODEL || "openai/gpt-6-luna";
 
-const providers = JSON.parse(readFileSync(resolve(root, "providers.json"), "utf8")) as Record<string, {
+const providers = JSON.parse(
+    readFileSync(resolve(root, "providers.json"), "utf8")
+) as Record<string, {
     apiKeyEnv: string;
     models: { id: string }[];
 }>;

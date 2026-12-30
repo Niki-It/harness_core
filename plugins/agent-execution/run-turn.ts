@@ -28,7 +28,8 @@ export class TurnCapture<O>
 
     public claim(id: string, turn: number): void
     {
-        if (id !== this.messageId) return;
+        if (id !== this.messageId)
+            return;
 
         if (this.opened !== turn || this.turn !== undefined)
             this.fail(new Error("Unexpected message claim"));
@@ -67,12 +68,14 @@ export class TurnCapture<O>
 
     public confirm(execution: object, isError: boolean): void
     {
-        if (this.staged?.execution !== execution) return;
+        if (this.staged?.execution !== execution)
+            return;
 
         const { value } = this.staged;
         this.staged = undefined;
 
-        if (!isError) this.captured = { value };
+        if (!isError)
+            this.captured = { value };
     }
 
     public isCaptured(): boolean
@@ -82,11 +85,17 @@ export class TurnCapture<O>
 
     public result(): O
     {
-        if (this.failure) throw this.failure;
-        if (this.turn === undefined) throw new Error("Message was not claimed");
+        if (this.failure)
+            throw this.failure;
+
+        if (this.turn === undefined)
+            throw new Error("Message was not claimed");
+
         if (this.ended !== "completed")
             throw new Error(`Turn did not complete: ${this.ended ?? "missing turn/end"}`);
-        if (!this.captured) throw new Error("Turn completed without structured output");
+
+        if (!this.captured)
+            throw new Error("Turn completed without structured output");
 
         return this.captured.value;
     }
@@ -149,7 +158,9 @@ export async function runTurn<O>(
             throw error;
         }
 
-        if (cancelError !== undefined) throw cancelError;
+        if (cancelError !== undefined)
+            throw cancelError;
+
         signal.throwIfAborted();
 
         return capture.result();

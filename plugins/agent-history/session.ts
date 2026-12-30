@@ -2,7 +2,12 @@ import type {} from "../session-metadata/index.ts";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-session-persistence";
 import type {} from "@deepseek-ai/dsh-session-query";
-import type { SessionEvent, SessionHeader, SessionId, SessionLogOffset } from "@deepseek-ai/dsh-session";
+import type {
+    SessionEvent,
+    SessionHeader,
+    SessionId,
+    SessionLogOffset
+} from "@deepseek-ai/dsh-session";
 import { validateObject, validateSessionId } from "../../utils/validation.ts";
 
 export interface HistorySnapshot
@@ -22,7 +27,11 @@ export function readSessionId(request: unknown): SessionId
     return validateSessionId(validateObject(request, "sessionId").sessionId, "sessionId");
 }
 
-export async function readStoredSession(ctx: Context, id: SessionId, signal: AbortSignal): Promise<StoredSnapshot>
+export async function readStoredSession(
+    ctx: Context,
+    id: SessionId,
+    signal: AbortSignal
+): Promise<StoredSnapshot>
 {
     const handle = await ctx.sessionPersistence.open(id, "read", { signal });
 
@@ -30,7 +39,13 @@ export async function readStoredSession(ctx: Context, id: SessionId, signal: Abo
     {
         const { events } = await handle.read(undefined, undefined, { signal });
         signal.throwIfAborted();
-        return { header: handle.header, inheritedEventCount: handle.inheritedEventCount, events, running: false };
+
+        return {
+            header: handle.header,
+            inheritedEventCount: handle.inheritedEventCount,
+            events,
+            running: false
+        };
     }
     finally
     {
@@ -38,9 +53,14 @@ export async function readStoredSession(ctx: Context, id: SessionId, signal: Abo
     }
 }
 
-export async function readSession(ctx: Context, id: SessionId, signal: AbortSignal): Promise<HistorySnapshot>
+export async function readSession(
+    ctx: Context,
+    id: SessionId,
+    signal: AbortSignal
+): Promise<HistorySnapshot>
 {
     signal.throwIfAborted();
+
     if (!ctx.sessionMetadata.has(id))
         throw new Error(`Session not found: ${id}`);
 
@@ -55,18 +75,25 @@ export async function readHistorySession(
 ): Promise<HistorySnapshot>
 {
     signal.throwIfAborted();
+
     // Cold reads keep the real durable tail, without synthetic recovery events.
     if (!ctx.sessions.get(id))
     {
         const stored = await readStoredSession(ctx, id, signal);
-        if (!ctx.sessions.get(id)) return stored;
+
+        if (!ctx.sessions.get(id))
+            return stored;
     }
 
-    const observation = await ctx.sessionQuery.observeSession(id, { signal, projectionMode: "none" });
+    const observation = await ctx.sessionQuery.observeSession(id, {
+        signal,
+        projectionMode: "none"
+    });
 
     try
     {
         signal.throwIfAborted();
+
         if (observation.source === "live")
         {
             // The observation fixes the live cut; reading agent.status later could race with it.

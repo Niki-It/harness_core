@@ -42,6 +42,7 @@ export function list()
             try
             {
                 filename(name);
+
                 return true;
             }
             catch

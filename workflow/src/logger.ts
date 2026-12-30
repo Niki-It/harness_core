@@ -11,7 +11,9 @@ export function captureLogs(rpc: RpcClient, tag: string)
 
     function failed(error: unknown): void
     {
-        if (disabled) return;
+        if (disabled)
+            return;
+
         disabled = true;
         warn("[Workflow] Log delivery stopped:", error instanceof Error ? error.message : error);
     }
@@ -23,7 +25,9 @@ export function captureLogs(rpc: RpcClient, tag: string)
         console[method] = (...args: unknown[]) =>
         {
             print.apply(console, args);
-            if (disabled) return;
+
+            if (disabled)
+                return;
 
             try
             {
@@ -44,7 +48,8 @@ export function captureLogs(rpc: RpcClient, tag: string)
 
     return async function finish(): Promise<void>
     {
-        for (const [method, print] of original) console[method] = print;
+        for (const [method, print] of original)
+            console[method] = print;
 
         // An unresponsive server must not keep the process open indefinitely.
         const deadline = Promise.withResolvers<void>();

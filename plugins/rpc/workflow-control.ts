@@ -19,6 +19,7 @@ export function bindWorkflowControl(ctx: Context, rpc: RpcService): void
             try
             {
                 signal.throwIfAborted();
+
                 const params = validateObject(request === undefined ? {} : request, ...fields);
 
                 return await handler(params, signal);
@@ -52,6 +53,7 @@ export function bindWorkflowControl(ctx: Context, rpc: RpcService): void
     register("workflow_read", ["name"], params => service.read(name(params)));
     register("workflow_settings", ["name"], (params, signal) =>
         service.settings(name(params), signal));
+
     register("workflow_delete", ["name"], params => service.delete(name(params)));
 
     register("workflow_create", ["name", "source"], (params, signal) =>

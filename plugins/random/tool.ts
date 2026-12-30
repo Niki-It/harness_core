@@ -18,9 +18,10 @@ export const randomNumberTool = defineTool({
         ]
     },
 
-    async execute() 
+    async execute()
     {
         const value = Math.floor(Math.random() * 100) + 1;
+
         return value;
     }
 });

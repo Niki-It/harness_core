@@ -25,13 +25,16 @@ export function createAgentHistory(ctx: Context)
         catch (error)
         {
             signal.throwIfAborted();
+
             // A board reserves its session ID before native creation. A failed
             // creation can legitimately leave no log. Do not mask read errors
             // for sessions which actually exist.
             const stored = await ctx.sessionPersistence.list({ signal });
             signal.throwIfAborted();
+
             if (ctx.sessions.get(id) || stored.some(item => item.header.id === id))
                 throw error;
+
             return undefined;
         }
     }
@@ -45,17 +48,23 @@ export function createAgentHistory(ctx: Context)
         async steps(id, signal)
         {
             const snapshot = await read(id, signal);
+
             return snapshot && readStepInfos(snapshot, signal);
         },
         async step(id, stepId, signal)
         {
             const snapshot = await read(id, signal);
+
             return snapshot && readStepDetails(snapshot, stepId, signal);
         },
         onStep(listener)
         {
             listeners.add(listener);
-            return () => { listeners.delete(listener); };
+
+            return () =>
+            {
+                listeners.delete(listener);
+            };
         }
     };
 

@@ -1,7 +1,7 @@
 import type { InputPort } from "./block.ts";
 import { Runtime } from "./runtime.ts";
 import { Broadcast, IfBlock, MapBlock, NodeBlock, Router, SinkBlock, Trigger }
-     from "./standard.ts";
+    from "./standard.ts";
 
 export class Graph<C>
 {

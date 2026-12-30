@@ -47,7 +47,8 @@ export function apply(ctx: Context): void
 
     function publish(data: AgentControlInfo): void
     {
-        if (closed || !ctx.sessionMetadata.has(data.agentId)) return;
+        if (closed || !ctx.sessionMetadata.has(data.agentId))
+            return;
 
         try
         {
@@ -81,9 +82,12 @@ export function apply(ctx: Context): void
         const id = validateSessionId(input.agentId, "agentId");
 
         signal.throwIfAborted();
-        if (closed) throw new Error("Agent Control is disposed");
+
+        if (closed)
+            throw new Error("Agent Control is disposed");
 
         const agent = ctx.agents.get(id);
+
         if (!agent || !ctx.sessionMetadata.has(id))
             throw new Error(`Agent not found: ${id}`);
 
@@ -100,15 +104,18 @@ export function apply(ctx: Context): void
         const gate = gateFor(agent);
 
         action?.(gate, agent);
+
         return { agentId: agent.id, status: gate.status() };
     }
 
     function softStop(gate: ExecutionGate, agent: Agent): void
     {
         const running = agent.status === "running";
+
         if (!running)
         {
             gate.stop(false, false);
+
             return;
         }
 
@@ -128,26 +135,33 @@ export function apply(ctx: Context): void
         signal.throwIfAborted();
 
         const gate = gates.get(agent);
-        if (!gate) return decision;
+
+        if (!gate)
+            return decision;
 
         if (decision.kind === "reject")
         {
             gate.stopAtBoundary();
             signal.throwIfAborted();
+
             return decision;
         }
 
-        if (!(await gate.admit(signal))) return { kind: "reject" };
+        if (!(await gate.admit(signal)))
+            return { kind: "reject" };
 
         // A stop can arrive while a released hook is resuming.
         gate.stopAtBoundary();
         signal.throwIfAborted();
+
         return decision;
     });
 
     ctx.on("agent/created", ({ agent }) =>
     {
-        if (ctx.sessionMetadata.has(agent.id)) gateFor(agent);
+        if (ctx.sessionMetadata.has(agent.id))
+            gateFor(agent);
+
         return undefined;
     });
 
@@ -158,16 +172,24 @@ export function apply(ctx: Context): void
 
     ctx.on("session/event", (session, event) =>
     {
-        if (event.type !== "step/end" && event.type !== "turn/end") return;
-        if (event.seq < session.firstLiveSeq) return;
+        if (event.type !== "step/end" && event.type !== "turn/end")
+            return;
+
+        if (event.seq < session.firstLiveSeq)
+            return;
 
         const agent = ctx.agents.get(session.id);
-        if (!agent || agent.session !== session) return;
+
+        if (!agent || agent.session !== session)
+            return;
 
         const gate = gates.get(agent);
-        if (!gate) return;
 
-        if (event.type === "turn/end") gate.turnEnded();
+        if (!gate)
+            return;
+
+        if (event.type === "turn/end")
+            gate.turnEnded();
 
         if (gate.status() === "stopping")
         {
@@ -175,7 +197,8 @@ export function apply(ctx: Context): void
             // Cancel after the finished step, or catch a late stop at turn/end.
             queueMicrotask(() =>
             {
-                if (closed || gates.get(agent) !== gate) return;
+                if (closed || gates.get(agent) !== gate)
+                    return;
 
                 try
                 {
@@ -191,7 +214,8 @@ export function apply(ctx: Context): void
 
     ctx.on("agent/status", ({ agent, status }) =>
     {
-        if (status !== "idle") return;
+        if (status !== "idle")
+            return;
 
         try
         {
@@ -212,7 +236,10 @@ export function apply(ctx: Context): void
     ctx.effect(() => () =>
     {
         closed = true;
-        for (const gate of gates.values()) gate.dispose();
+
+        for (const gate of gates.values())
+            gate.dispose();
+
         gates.clear();
     });
 
@@ -222,7 +249,9 @@ export function apply(ctx: Context): void
         step: (request, signal) => execute(request, signal, gate => gate.step()),
         resume: (request, signal) => execute(request, signal, gate => gate.resume()),
         softStop: (request, signal) => execute(request, signal, softStop),
-        forceStop: (request, signal) => execute(request, signal, (gate, agent) => gate.stop(true, agent.status === "running")),
+        forceStop: (request, signal) =>
+            execute(request, signal, (gate, agent) =>
+                gate.stop(true, agent.status === "running")),
         get: (request, signal) => execute(request, signal)
     };
 

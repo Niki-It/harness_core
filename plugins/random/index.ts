@@ -5,7 +5,7 @@ export const name = "random-plugin";
 
 export const inject = ["tools"];
 
-export function apply(ctx: Context) 
+export function apply(ctx: Context)
 {
     ctx.tools.register(randomNumberTool);
 }

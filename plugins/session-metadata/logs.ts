@@ -11,17 +11,21 @@ import { segment } from "./index.ts";
 async function child(parent: string, name: string): Promise<string>
 {
     const path = join(parent, name);
+
     try
     {
         await mkdir(path, { mode: 0o700 });
     }
     catch (error)
     {
-        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST")
+            throw error;
     }
 
     // Do not follow a junction or a link into a different directory.
-    if (!(await lstat(path)).isDirectory()) throw new Error(`Invalid log directory: ${path}`);
+    if (!(await lstat(path)).isDirectory())
+        throw new Error(`Invalid log directory: ${path}`);
+
     return path;
 }
 
@@ -32,17 +36,25 @@ export function sessionLogs(ctx: Context, root = stateDirectory)
     async function snapshot(id: SessionId, flush: boolean): Promise<void>
     {
         const record = ctx.sessionMetadata.get(id);
-        if (!record) return;
-        if (flush) await ctx.sessionPersistence.flush();
+
+        if (!record)
+            return;
+
+        if (flush)
+            await ctx.sessionPersistence.flush();
 
         const source = (await ctx.sessionPersistence.stat(id))?.location;
-        if (source?.kind !== "jsonl") return;
+
+        if (source?.kind !== "jsonl")
+            return;
 
         let dir = await child(root, "agents");
+
         for (const part of [record.tag, record.name, id])
             dir = await child(dir, segment(part, "log"));
 
         const temporary = join(dir, `.${randomUUID()}.tmp`);
+
         try
         {
             await copyFile(source.path, temporary, constants.COPYFILE_EXCL);
@@ -63,9 +75,12 @@ export function sessionLogs(ctx: Context, root = stateDirectory)
             .catch(error => ctx.logger.warn(error))
             .finally(() =>
             {
-                if (pending.get(id) === task) pending.delete(id);
+                if (pending.get(id) === task)
+                    pending.delete(id);
             });
+
         pending.set(id, task);
+
         return task;
     }
 

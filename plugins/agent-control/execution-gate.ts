@@ -27,7 +27,8 @@ export function createExecutionGate(
 
     function setStatus(next: ControlStatus): void
     {
-        if (state === next) return;
+        if (state === next)
+            return;
 
         state = next;
         changed(next);
@@ -43,20 +44,27 @@ export function createExecutionGate(
 
     function checkStopping(): void
     {
-        if (state === "stopping") throw new Error("Agent is stopping");
+        if (state === "stopping")
+            throw new Error("Agent is stopping");
     }
 
     function pause(): void
     {
         checkStopping();
-        if (state === "normal") setStatus("pause_requested");
+
+        if (state === "normal")
+            setStatus("pause_requested");
     }
 
     function step(): void
     {
         checkStopping();
-        if (state === "stepping") return;
-        if (state !== "paused") throw new Error("Agent is not paused");
+
+        if (state === "stepping")
+            return;
+
+        if (state !== "paused")
+            throw new Error("Agent is not paused");
 
         permit = true;
         setStatus("stepping");
@@ -71,7 +79,8 @@ export function createExecutionGate(
 
     function stopAtBoundary(): void
     {
-        if (state !== "stopping" || cancelIssued) return;
+        if (state !== "stopping" || cancelIssued)
+            return;
 
         // Cancel before releasing a held hook, never admit an extra step.
         cancelIssued = true;
@@ -83,6 +92,7 @@ export function createExecutionGate(
         catch (error)
         {
             cancelIssued = false;
+
             throw error;
         }
         finally
@@ -111,13 +121,17 @@ export function createExecutionGate(
 
         setStatus("stopping");
 
-        if (force || atBoundary || wake) stopAtBoundary();
+        if (force || atBoundary || wake)
+            stopAtBoundary();
     }
 
     async function wait(signal: AbortSignal): Promise<void>
     {
         let release!: () => void;
-        const pending = new Promise<void>(resolve => { release = resolve; });
+        const pending = new Promise<void>(resolve =>
+        {
+            release = resolve;
+        });
 
         wake = release;
         signal.addEventListener("abort", release, { once: true });
@@ -125,13 +139,18 @@ export function createExecutionGate(
         try
         {
             setStatus("paused");
-            if (signal.aborted) release();
+
+            if (signal.aborted)
+                release();
+
             await pending;
         }
         finally
         {
             signal.removeEventListener("abort", release);
-            if (wake === release) wake = undefined;
+
+            if (wake === release)
+                wake = undefined;
         }
     }
 
@@ -141,19 +160,25 @@ export function createExecutionGate(
         while (true)
         {
             signal.throwIfAborted();
-            if (disposed) return false;
-            if (state === "normal") return true;
+
+            if (disposed)
+                return false;
+
+            if (state === "normal")
+                return true;
 
             if (state === "stopping")
             {
                 stopAtBoundary();
                 signal.throwIfAborted();
+
                 return false;
             }
 
             if (state === "stepping" && permit)
             {
                 permit = false;
+
                 return true;
             }
 
@@ -163,7 +188,8 @@ export function createExecutionGate(
 
     function turnEnded(): void
     {
-        if (state !== "stopping") reset();
+        if (state !== "stopping")
+            reset();
     }
 
     function activityEnded(): void

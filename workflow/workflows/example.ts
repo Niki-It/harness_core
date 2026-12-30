@@ -23,6 +23,7 @@ class AgentStep extends Block<Context, string, { output: string }>
     {
         const { agents } = ctx.core;
         console.info("Создание агента %s", this.name);
+
         const { agentId } = await agents.create({
             cwd: process.cwd(),
             name: this.name,

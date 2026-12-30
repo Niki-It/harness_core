@@ -32,6 +32,7 @@ declare module "@deepseek-ai/cordis"
 export function segment(value: unknown, field: string): string
 {
     const text = validateString(value, field);
+
     if (
         text !== text.trim() || /[<>:"/\\|?*\x00-\x1f]|\.$/u.test(text) ||
         /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/iu.test(text) ||
@@ -45,7 +46,9 @@ export function segment(value: unknown, field: string): string
 export function parseMetadata(value: Record<string, unknown>): SessionMetadata
 {
     const tags = value.toolTags === undefined ? [] : value.toolTags;
-    if (!Array.isArray(tags)) throw new Error("Expected an array of tool_tags");
+
+    if (!Array.isArray(tags))
+        throw new Error("Expected an array of tool_tags");
 
     return Object.freeze({
         name: segment(value.name === undefined ? "agent" : value.name, "name"),
@@ -61,17 +64,21 @@ export function createSessionMetadata(directory: string): SessionMetadataService
 {
     const path = join(directory, "session-metadata.json");
     const saved = readJson<Record<string, unknown>>(path, {});
+
     if (!saved || typeof saved !== "object" || Array.isArray(saved))
         throw new Error("Invalid session metadata file");
 
     const sessions = new Map<string, SessionMetadata>();
+
     for (const [id, value] of Object.entries(saved))
     {
         if (!value || typeof value !== "object" || Array.isArray(value))
             throw new Error("Invalid session metadata");
 
         // Untagged legacy records remain on disk outside the active registry.
-        if (!("tag" in value) && !("name" in value)) continue;
+        if (!("tag" in value) && !("name" in value))
+            continue;
+
         sessions.set(segment(id, "sessionId"), parseMetadata({ ...value }));
     }
 
@@ -81,7 +88,9 @@ export function createSessionMetadata(directory: string): SessionMetadataService
         create(id, record)
         {
             segment(id, "sessionId");
-            if (Object.hasOwn(saved, id)) throw new Error(`Duplicate session: ${id}`);
+
+            if (Object.hasOwn(saved, id))
+                throw new Error(`Duplicate session: ${id}`);
 
             const entry = parseMetadata({ ...record });
             writeJson(path, { ...saved, [id]: entry });

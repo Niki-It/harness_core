@@ -39,6 +39,7 @@ export class TypecheckError extends Error
                 return { message };
 
             const position = error.file.getLineAndCharacterOfPosition(error.start);
+
             return {
                 message,
                 line: position.line + 1,
@@ -51,6 +52,7 @@ export class TypecheckError extends Error
 function report(diagnostics: readonly ts.Diagnostic[]): void
 {
     const errors = diagnostics.filter(item => item.category === ts.DiagnosticCategory.Error);
+
     if (!errors.length)
         return;
 
@@ -66,15 +68,18 @@ function report(diagnostics: readonly ts.Diagnostic[]): void
 function exported(program: ts.Program, path: string, name: string)
 {
     const file = program.getSourceFile(path);
+
     if (!file)
         return;
 
     const checker = program.getTypeChecker();
     const module = checker.getSymbolAtLocation(file);
+
     if (!module)
         return;
 
     const symbol = checker.getExportsOfModule(module).find(item => item.name === name);
+
     if (!symbol)
         return;
 
@@ -84,6 +89,7 @@ function exported(program: ts.Program, path: string, name: string)
 export function typecheck(file?: string): void
 {
     const config = ts.readConfigFile(configPath, ts.sys.readFile);
+
     if (config.error)
         report([config.error]);
 

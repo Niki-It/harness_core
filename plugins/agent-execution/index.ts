@@ -72,7 +72,7 @@ export function apply(ctx: Context): void
             active.get(agent)?.end(event.data.turn, event.data.reason.kind);
     });
 
-    const service: AgentExecutionService = 
+    const service: AgentExecutionService =
     {
         async run(agent, input, outputSchema, signal)
         {

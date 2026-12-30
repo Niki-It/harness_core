@@ -44,6 +44,7 @@ async function main()
         typecheck(file);
 
         stage = "import";
+
         const module = await import(pathToFileURL(file).href);
         const workflow = module.default as Workflow;
 
@@ -55,6 +56,7 @@ async function main()
             throw new Error("Expected a workflow name and a run method");
 
         stage = "settings";
+
         const { schema, validate, ajv } = compileSettings(workflow);
 
         if (noRun)
@@ -62,6 +64,7 @@ async function main()
             // The last stdout line is reserved for metadata, even if imports log.
             const data = JSON.stringify({ name: workflow.name, schema });
             process.stdout.write("\n" + data + "\n");
+
             return;
         }
 
@@ -89,6 +92,7 @@ async function main()
             return;
 
         process.exitCode = 1;
+
         const message = error instanceof Error ? error.message : String(error);
 
         if (noRun)

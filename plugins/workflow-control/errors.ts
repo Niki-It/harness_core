@@ -29,5 +29,6 @@ export function failure(stage: Stage, error: unknown): WorkflowError
         return error;
 
     const message = error instanceof Error ? error.message : String(error);
+
     return new WorkflowError(stage, message);
 }

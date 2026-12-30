@@ -48,6 +48,7 @@ function environment(run: boolean): NodeJS.ProcessEnv
 function lastLine(text: string)
 {
     const value = text.trimEnd();
+
     return value.slice(value.lastIndexOf("\n") + 1);
 }
 
@@ -217,6 +218,7 @@ export function processes(events: Events)
         });
 
         await created.promise;
+
         return { tag };
     }
 
@@ -235,6 +237,7 @@ export function processes(events: Events)
             throw new WorkflowError("stop", "Unknown active workflow tag");
 
         await run.stop();
+
         return { stopped: true };
     }
 

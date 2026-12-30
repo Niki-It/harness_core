@@ -19,8 +19,8 @@ export async function apply(ctx: Context): Promise<void>
     ctx.inject(["agentLifecycle"], child => bindAgentLifecycle(child, rpc));
     ctx.inject(["agentControl"], child => bindAgentControl(child, rpc));
     ctx.inject(["agentHistory"], child => bindAgentHistory(child, rpc));
-    
-    ctx.inject(["agents", "agentLifecycle", "agentExecution"], 
+
+    ctx.inject(["agents", "agentLifecycle", "agentExecution"],
         child => bindAgentExecution(child, rpc));
 
     ctx.inject(["workflowStorage"], child => bindWorkflowStorage(child, rpc));

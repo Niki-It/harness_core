@@ -11,22 +11,28 @@ export function bindWorkflowStorage(ctx: Context, rpc: RpcService): void
     ctx.effect(() => rpc.register("workflow_log_append", async (request, signal) =>
     {
         signal.throwIfAborted();
+
         const input = validateObject(request, "tag", "level", "message");
         const tag = validateString(input.tag, "tag");
-        if (typeof input.message !== "string") throw new Error("Expected a string message");
+
+        if (typeof input.message !== "string")
+            throw new Error("Expected a string message");
 
         const entry = await storage.appendLog(tag, {
             level: input.level as LogLevel,
             message: input.message
         });
+
         return { seq: entry.seq };
     }));
 
     ctx.effect(() => rpc.register("workflow_logs", (request, signal) =>
     {
         signal.throwIfAborted();
+
         const input = validateObject(request, "tag", "after");
         const tag = validateString(input.tag, "tag");
+
         if (input.after !== undefined && typeof input.after !== "number")
             throw new Error("Expected a numeric after");
 

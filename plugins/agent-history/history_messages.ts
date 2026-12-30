@@ -15,8 +15,11 @@ export async function history_messages(
     for (const event of events)
     {
         signal.throwIfAborted();
+
         const message = readMessage(event);
-        if (message) messages.push(message);
+
+        if (message)
+            messages.push(message);
     }
 
     return messages;

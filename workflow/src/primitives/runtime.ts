@@ -27,6 +27,7 @@ export class Runtime<C>
                 try
                 {
                     signal?.throwIfAborted();
+
                     const block = target.block;
                     const result = await block.handle(context, value);
                     signal?.throwIfAborted();
@@ -37,7 +38,9 @@ export class Runtime<C>
                             throw new Error(`Unknown output: ${name}`);
 
                         const next = block.outputs[name].target;
-                        if (next) dispatch(next, data);
+
+                        if (next)
+                            dispatch(next, data);
                     }
                 }
                 catch (error)
@@ -46,7 +49,8 @@ export class Runtime<C>
                 }
                 finally
                 {
-                    if (--pending === 0) idle.resolve();
+                    if (--pending === 0)
+                        idle.resolve();
                 }
             });
         }
@@ -56,7 +60,9 @@ export class Runtime<C>
         await idle.promise;
         signal?.throwIfAborted();
 
-        if (errors.length === 1) throw errors[0];
+        if (errors.length === 1)
+            throw errors[0];
+
         if (errors.length > 1)
             throw new AggregateError(errors, "Multiple workflow blocks failed");
     }

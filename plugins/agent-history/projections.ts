@@ -92,12 +92,21 @@ const catalogDefinition = {
         if (!fallbackTitle && event.type === "user/message")
         {
             const message = readMessage(event);
-            if (message) fallbackTitle = fallbackSessionTitle(message.content, 5, 40) || null;
+
+            if (message)
+                fallbackTitle = fallbackSessionTitle(message.content, 5, 40) || null;
         }
 
         const updatedAt = Math.max(state.updatedAt, event.time);
         const selection = modelSelectionProjectionDefinition.apply(state.selection, event);
-        if (state.updatedAt === updatedAt && state.fallbackTitle === fallbackTitle && state.selection === selection) return state;
+
+        if (
+            state.updatedAt === updatedAt &&
+            state.fallbackTitle === fallbackTitle &&
+            state.selection === selection
+        )
+            return state;
+
         return { updatedAt, fallbackTitle, selection };
     },
     wire: {
@@ -106,6 +115,7 @@ const catalogDefinition = {
         {
             // Use the native next-selection semantics, without the live options fallback.
             const model = modelSelectionProjectionDefinition.wire.view(state.selection).next;
+
             return {
                 updatedAt: state.updatedAt,
                 fallbackTitle: state.fallbackTitle,

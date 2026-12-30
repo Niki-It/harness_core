@@ -112,12 +112,14 @@ function createService(ctx: Context)
         async create(name: string, source: string, signal?: AbortSignal)
         {
             await save(name, source, true, signal);
+
             return { created: true };
         },
 
         async write(name: string, source: string, signal?: AbortSignal)
         {
             await save(name, source, false, signal);
+
             return { updated: true };
         },
 
@@ -130,6 +132,7 @@ function createService(ctx: Context)
                 throw new WorkflowError("file", "Stop active runs before deleting");
 
             files.remove(name);
+
             return { deleted: true };
         },
 
@@ -146,6 +149,7 @@ function createService(ctx: Context)
         stop(tag: string)
         {
             checkTag(tag);
+
             return runner.stop(tag);
         }
     };
