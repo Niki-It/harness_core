@@ -9,6 +9,7 @@
         "start": "node --env-file-if-exists=.env src/runner.ts"
     },
     "dependencies": {
+        "ajv": "8.20.0",
         "vscode-jsonrpc": "8.2.1"
     },
     "devDependencies": {

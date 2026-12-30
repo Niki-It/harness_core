@@ -853,6 +853,400 @@
       ]
     },
     {
+      "name": "workflow_list",
+      "summary": "Список доступных файлов сценариев.",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowInfo"
+          }
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ]
+    },
+    {
+      "name": "workflow_read",
+      "summary": "Получить исходник.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ]
+    },
+    {
+      "name": "workflow_create",
+      "summary": "Проверить типы и схему. Создать только новый файл.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": true
+        },
+        {
+          "name": "source",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "created": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "created"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ],
+      "description": "Перед сохранением Runner импортирует модуль без вызова run. Код верхнего уровня выполняется."
+    },
+    {
+      "name": "workflow_write",
+      "summary": "Заменить существующий файл после успешной проверки.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": true
+        },
+        {
+          "name": "source",
+          "schema": {
+            "type": "string"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "updated": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "updated"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ],
+      "description": "Перед сохранением Runner импортирует модуль без вызова run. Код верхнего уровня выполняется."
+    },
+    {
+      "name": "workflow_delete",
+      "summary": "Удалить исходник без активных запусков. Журналы остаются.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "deleted": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "deleted"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ]
+    },
+    {
+      "name": "workflow_help",
+      "summary": "Содержимое workflow/HELP.md.",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "string"
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ]
+    },
+    {
+      "name": "workflow_settings",
+      "summary": "Импортировать модуль в отдельном Runner с --no-run и получить JSON Schema draft-07. Код верхнего уровня выполняется.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ]
+    },
+    {
+      "name": "workflow_start",
+      "summary": "Возвращает тег после события spawn. Ошибки создания процесса дают -32010. Проверка типов, импорт, проверка настроек и run происходят после запуска. Их ошибки передаются через workflow_finished и журнал.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": true
+        },
+        {
+          "name": "settings",
+          "schema": {
+            "type": "object",
+            "default": {},
+            "additionalProperties": true
+          },
+          "required": false
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tag": {
+              "$ref": "#/components/schemas/WorkflowTag"
+            }
+          },
+          "required": [
+            "tag"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowStartup"
+        }
+      ]
+    },
+    {
+      "name": "workflow_stop",
+      "summary": "Отправить SIGTERM и дождаться выхода. Через 5 секунд используется SIGKILL. На Windows остановка может быть принудительной сразу.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowTag"
+          },
+          "required": true
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "stopped": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "stopped"
+          ],
+          "additionalProperties": false
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ]
+    },
+    {
+      "name": "workflow_runs",
+      "summary": "Активные процессы этого Core, с необязательным фильтром по имени.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": false
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowRun"
+          }
+        },
+        "required": true
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/Unauthorized"
+        },
+        {
+          "$ref": "#/components/errors/Cancelled"
+        },
+        {
+          "$ref": "#/components/errors/WorkflowControl"
+        }
+      ]
+    },
+    {
       "name": "agent_status",
       "summary": "Изменение состояния, создание, освобождение или ошибка агента.",
       "paramStructure": "by-name",
@@ -1131,6 +1525,71 @@
             "type": "string"
           },
           "required": true
+        }
+      ],
+      "x-direction": "server-to-client",
+      "x-notification": true
+    },
+    {
+      "name": "workflow_started",
+      "summary": "Процесс создан. Уведомление может прийти до ответа на workflow_start.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": true
+        },
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowTag"
+          },
+          "required": true
+        }
+      ],
+      "x-direction": "server-to-client",
+      "x-notification": true
+    },
+    {
+      "name": "workflow_finished",
+      "summary": "Процесс завершился после успешного старта. error передаётся при failed.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "required": true
+        },
+        {
+          "name": "tag",
+          "schema": {
+            "$ref": "#/components/schemas/WorkflowTag"
+          },
+          "required": true
+        },
+        {
+          "name": "status",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "failed",
+              "stopped"
+            ]
+          },
+          "required": true
+        },
+        {
+          "name": "error",
+          "schema": {
+            "type": "string"
+          },
+          "required": false
         }
       ],
       "x-direction": "server-to-client",
@@ -1598,6 +2057,99 @@
           "message"
         ],
         "additionalProperties": false
+      },
+      "WorkflowName": {
+        "type": "string",
+        "description": "Имя файла без .ts. Буквы, цифры, дефис и подчёркивание. Должно совпадать с name сценария."
+      },
+      "WorkflowInfo": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/WorkflowName"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "WorkflowRun": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/WorkflowName"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/WorkflowTag"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "running",
+              "stopping"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "tag",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "WorkflowDiagnostic": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "WorkflowErrorData": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "file",
+              "settings",
+              "typecheck",
+              "tag",
+              "spawn",
+              "import",
+              "timeout",
+              "stop"
+            ]
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDiagnostic"
+            }
+          }
+        },
+        "required": [
+          "stage",
+          "diagnostics"
+        ],
+        "additionalProperties": false
       }
     },
     "errors": {
@@ -1612,6 +2164,20 @@
       "Failed": {
         "code": -32603,
         "message": "Request {method} failed with message: {detail}"
+      },
+      "WorkflowStartup": {
+        "code": -32010,
+        "message": "Workflow startup failed",
+        "x-data-schema": {
+          "$ref": "#/components/schemas/WorkflowErrorData"
+        }
+      },
+      "WorkflowControl": {
+        "code": -32011,
+        "message": "{detail}",
+        "x-data-schema": {
+          "$ref": "#/components/schemas/WorkflowErrorData"
+        }
       }
     }
   }

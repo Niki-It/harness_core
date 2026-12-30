@@ -5,6 +5,7 @@ import { bindAgentExecution } from "./agent-execution.ts";
 import { bindAgentControl } from "./agent-control.ts";
 import { bindAgentHistory } from "./agent-history.ts";
 import { bindWorkflowStorage } from "./workflow-storage.ts";
+import { bindWorkflowControl } from "./workflow-control.ts";
 
 export type { RpcHandler, RpcService } from "./server.ts";
 
@@ -23,6 +24,7 @@ export async function apply(ctx: Context): Promise<void>
         child => bindAgentExecution(child, rpc));
 
     ctx.inject(["workflowStorage"], child => bindWorkflowStorage(child, rpc));
+    ctx.inject(["workflowControl"], child => bindWorkflowControl(child, rpc));
 
     ctx.provide("rpc", rpc);
 }

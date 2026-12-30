@@ -57,15 +57,32 @@ class AgentStep extends Block<Context, string, { output: string }>
 export default {
     name: "example",
 
+    settingsSchema: {
+        type: "object",
+        properties: {
+            topic: {
+                type: "string",
+                title: "Тема статьи",
+                minLength: 1,
+                default: "Как работает граф"
+            }
+        },
+        additionalProperties: false
+    },
+
     async run(workflow)
     {
         const graph = new Graph<Context>({ core: workflow.core }, workflow.signal);
 
-        const writer = 
-            new AgentStep("writer", "Ты автор. Напиши короткий абзац на русском языке по присланной теме.");
+        const writer = new AgentStep(
+            "writer",
+            "Ты автор. Напиши короткий абзац на русском языке по присланной теме."
+        );
 
-        const reviewer = 
-            new AgentStep("editor", "Ты редактор. Отредактируй присланный черновик. Верни только итоговый абзац.");
+        const reviewer = new AgentStep(
+            "editor",
+            "Ты редактор. Отредактируй черновик. Верни только итоговый абзац."
+        );
 
         const finish = graph.sink<string>((ctx, text) =>
         {
@@ -76,11 +93,12 @@ export default {
         link(reviewer.outputs.output, finish.input);
 
         const topic = workflow.settings.topic ?? "Как работает граф";
+
         if (typeof topic !== "string" || !topic.trim())
             throw new Error("Expected a non-empty topic");
 
         await graph.run(writer.input, topic);
 
-        return graph.context.result;
+        console.log(graph.context.result);
     }
 } satisfies Workflow;

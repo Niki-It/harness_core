@@ -10,5 +10,7 @@ export interface WorkflowContext
 export interface Workflow
 {
     readonly name: string;
-    run(ctx: WorkflowContext): Promise<unknown>;
+    readonly settingsSchema?: Readonly<Record<string, unknown>>;
+
+    run(ctx: WorkflowContext): Promise<void>;
 }

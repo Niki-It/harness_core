@@ -46,8 +46,11 @@ function enabled(name: string): boolean
 {
     const value = process.env[name];
 
-    if (value === undefined || value === "" || value === "0") return false;
-    if (value === "1") return true;
+    if (value === undefined || value === "" || value === "0")
+        return false;
+
+    if (value === "1")
+        return true;
 
     throw new Error(`Set ${name} to 0 or 1 in .env`);
 }
@@ -71,15 +74,24 @@ const patches = [
 ];
 
 // Optional patches override the disabled baseline, not the other way around.
-if (web) patches.push(resolve(root, "patch/web.patch.yml"));
-if (fs) patches.push(resolve(root, "patch/filesystem.patch.yml"));
-if (pwsh) patches.push(resolve(root, "patch/pwsh.patch.yml"));
-if (gdb) patches.push(resolve(root, "patch/gdb.patch.yml"));
+if (web)
+    patches.push(resolve(root, "patch/web.patch.yml"));
+
+if (fs)
+    patches.push(resolve(root, "patch/filesystem.patch.yml"));
+
+if (pwsh)
+    patches.push(resolve(root, "patch/pwsh.patch.yml"));
+
+if (gdb)
+    patches.push(resolve(root, "patch/gdb.patch.yml"));
 
 patches.push(resolve(root, "patch/agents.patch.yml"));
 patches.push(resolve(root, "patch/workflow-storage.patch.yml"));
+patches.push(resolve(root, "patch/workflow-control.patch.yml"));
 
-if (rpc) patches.push(resolve(root, "patch/rpc.patch.yml"));
+if (rpc)
+    patches.push(resolve(root, "patch/rpc.patch.yml"));
 
 console.log(`[Core] Tools: web=${web}, fs=${fs}, pwsh=${pwsh}, gdb=${gdb}`);
 

@@ -26,7 +26,8 @@ export class CoreClient implements RpcClient
     public async request(method: string, params?: Record<string, unknown>): Promise<unknown>
     {
         this.signal.throwIfAborted();
-        if (this.closed) throw new Error("Core RPC client is closed");
+        if (this.closed)
+            throw new Error("Core RPC client is closed");
 
         // Concurrent first requests share the same authentication handshake.
         const connection = await (this.ready ??= this.connect());
@@ -80,7 +81,8 @@ export class CoreClient implements RpcClient
 
     public readonly close = (): void =>
     {
-        if (this.closed) return;
+        if (this.closed)
+            return;
         this.closed = true;
         this.signal.removeEventListener("abort", this.close);
         this.connection?.dispose();
